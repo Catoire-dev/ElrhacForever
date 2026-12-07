@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: |cff33ccffElrhac|r Forever
+## Notes: Addon personnel multi-usage d'Elrhac.
+## Author: Elrhac
+## Version: 0.1.0
+## SavedVariables: ElrhacForeverDB
+## Category: Elrhac
+
+# Tous les fichiers sont listés dans Load.xml (rechargé par /reload, contrairement au .toc)
+Load.xml

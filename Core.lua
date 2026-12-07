@@ -1,0 +1,109 @@
+-- ElrhacForever - Core
+-- Namespace, base de données sauvegardée, événements et commandes slash.
+
+local ADDON_NAME, EF = ...
+_G.ElrhacForever = EF
+
+EF.name = ADDON_NAME
+EF.version = C_AddOns and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
+    or GetAddOnMetadata(ADDON_NAME, "Version")
+
+-- Valeurs par défaut de la SavedVariable (une sous-table par onglet d'options)
+EF.defaults = {
+    global = {},
+    metiers = {
+        coutCraft = {
+            enabled = true,   -- affichage coût / gain dans la fenêtre des métiers
+            useBags = true,   -- les composants en sac ne coûtent rien
+        },
+        ignored = {},         -- [clé de recette] = { [itemID] = true } composants ignorés
+        vendorLearned = {},   -- [itemID] = prix unitaire appris chez un marchand (cuivre)
+        vendorManual = {},    -- [itemID] = prix unitaire saisi à la main (cuivre)
+        sourceForced = {},    -- [itemID] = "vendor" | "ah"
+    },
+}
+
+-- Copie récursive des valeurs par défaut manquantes dans la table cible
+local function ApplyDefaults(target, defaults)
+    for k, v in pairs(defaults) do
+        if type(v) == "table" then
+            if type(target[k]) ~= "table" then target[k] = {} end
+            ApplyDefaults(target[k], v)
+        elseif target[k] == nil then
+            target[k] = v
+        end
+    end
+end
+
+function EF:Print(...)
+    print("|cff33ccffElrhacForever|r:", ...)
+end
+
+-- Inscrit un cadre aux événements de la liste en ignorant ceux que le client
+-- ne connaît pas (sinon RegisterEvent plante et stoppe tout le fichier).
+-- Renvoie la liste des événements inconnus.
+function EF:SafeRegisterEvents(frame, events)
+    local unknown = {}
+    for _, event in ipairs(events) do
+        if not pcall(frame.RegisterEvent, frame, event) then
+            table.insert(unknown, event)
+        end
+    end
+    return unknown
+end
+
+-- Gestion des événements
+local eventFrame = CreateFrame("Frame")
+EF.eventFrame = eventFrame
+
+eventFrame:RegisterEvent("ADDON_LOADED")
+eventFrame:SetScript("OnEvent", function(self, event, ...)
+    if event == "ADDON_LOADED" then
+        local loaded = ...
+        if loaded ~= ADDON_NAME then return end
+        self:UnregisterEvent("ADDON_LOADED")
+
+        ElrhacForeverDB = ElrhacForeverDB or {}
+        ApplyDefaults(ElrhacForeverDB, EF.defaults)
+        EF.db = ElrhacForeverDB
+
+        EF:InitOptions()
+    end
+end)
+
+-- Commandes slash : /ef ou /elrhac -> ouvre les options
+--   /ef debug metiers -> diagnostic de l'affichage coût / gain des crafts
+SLASH_ELRHACFOREVER1 = "/ef"
+SLASH_ELRHACFOREVER2 = "/elrhac"
+SlashCmdList.ELRHACFOREVER = function(msg)
+    -- Protégé : une erreur ici bloquerait la boîte de chat sans rien afficher
+    local ok, err = pcall(function()
+        msg = strtrim((msg or ""):lower())
+        if msg:find("^debug") then
+            EF:RunDebug()
+        else
+            EF:OpenOptions()
+        end
+    end)
+    if not ok then EF:Print("|cffff4040Erreur :|r " .. tostring(err)) end
+end
+
+-- Diagnostic (aussi accessible par /efdebug et par un bouton dans Options -> Métiers)
+function EF:RunDebug()
+    if not self.CoutCraft then
+        self:Print("Module coût des crafts non chargé (erreur au chargement de Metiers\\CoutCraft.lua ?).")
+        return
+    end
+    local ok, err = pcall(self.CoutCraft.Debug, self.CoutCraft)
+    if not ok then
+        self:Print("|cffff4040Erreur pendant le diagnostic :|r " .. tostring(err))
+        if self.ShowCopyWindow then
+            self:ShowCopyWindow("Erreur pendant le diagnostic", tostring(err))
+        end
+    end
+end
+
+SLASH_ELRHACFOREVERDEBUG1 = "/efdebug"
+SlashCmdList.ELRHACFOREVERDEBUG = function()
+    EF:RunDebug()
+end

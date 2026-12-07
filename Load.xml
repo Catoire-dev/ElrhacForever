@@ -1,0 +1,19 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!--
+        Ordre de chargement des fichiers de l'addon.
+        Ajouter un fichier ici puis /reload suffit (pas besoin de relancer le jeu).
+    -->
+
+    <!-- Coeur -->
+    <Script file="Core.lua"/>
+    <Script file="CopyWindow.lua"/>
+
+    <!-- Options (Options.lua doit rester avant les onglets) -->
+    <Script file="Options\Options.lua"/>
+    <Script file="Options\Global.lua"/>
+    <Script file="Options\Metiers.lua"/>
+
+    <!-- Métiers (Prix.lua avant CoutCraft.lua) -->
+    <Script file="Metiers\Prix.lua"/>
+    <Script file="Metiers\CoutCraft.lua"/>
+</Ui>
