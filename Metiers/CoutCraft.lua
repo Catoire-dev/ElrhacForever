@@ -13,6 +13,7 @@ local CC = {}
 EF.CoutCraft = CC
 
 local SUMMARY_WIDTH = 280
+local SUMMARY_LINE_GAP = 6   -- espace entre les lignes du résumé (coût, vente, gain)
 
 local GRAY = "|cff808080"
 local RED = "|cffff4040"
@@ -349,15 +350,12 @@ function CC:CreateSummary(parent)
     f:SetSize(SUMMARY_WIDTH, 60)
     f:SetFrameLevel(math.max(parent:GetFrameLevel() + 10, 520))
 
-    f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.text:SetPoint("TOPLEFT")
-    f.text:SetWidth(SUMMARY_WIDTH)
-    f.text:SetJustifyH("LEFT")
-    f.text:SetSpacing(6)   -- interligne du résumé (coût, vente, gain)
+    -- Une FontString par ligne : avec un texte multiligne + SetSpacing, WoW
+    -- décale verticalement les icônes de pièces par rapport au texte.
+    f.lines = {}
 
     local bags = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
     bags:SetSize(20, 20)
-    bags:SetPoint("TOPLEFT", f.text, "BOTTOMLEFT", -3, -2)
     bags.label = bags:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     bags.label:SetPoint("LEFT", bags, "RIGHT", 1, 0)
     bags.label:SetText("Déduire les composants en sac")
@@ -368,6 +366,30 @@ function CC:CreateSummary(parent)
     f.bags = bags
 
     return f
+end
+
+-- Écrit les lignes du résumé (une FontString chacune) ; renvoie la hauteur occupée
+function CC:SetSummaryLines(lines)
+    local f = self.frame
+    local y = 0
+    for i, text in ipairs(lines) do
+        local fs = f.lines[i]
+        if not fs then
+            fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            fs:SetWidth(SUMMARY_WIDTH)
+            fs:SetJustifyH("LEFT")
+            f.lines[i] = fs
+        end
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -y)
+        fs:SetText(text)
+        fs:Show()
+        y = y + fs:GetStringHeight() + SUMMARY_LINE_GAP
+    end
+    for i = #lines + 1, #f.lines do
+        f.lines[i]:Hide()
+    end
+    return math.max(0, y - SUMMARY_LINE_GAP)
 end
 
 -- Sous les composants (et sous le bloc d'Auctionator s'il est affiché)
@@ -489,9 +511,11 @@ function CC:Update()
     end
 
     local f = self.frame
-    f.text:SetText(table.concat(lines, "\n"))
+    local height = self:SetSummaryLines(lines)
+    f.bags:ClearAllPoints()
+    f.bags:SetPoint("TOPLEFT", f, "TOPLEFT", -3, -(height + 2))
     f.bags:SetChecked(Cfg().coutCraft.useBags)
-    f:SetHeight(f.text:GetStringHeight() + 24)
+    f:SetHeight(height + 24)
     f:Show()
     self:Reposition()
 end
