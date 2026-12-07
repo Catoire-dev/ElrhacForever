@@ -1,0 +1,13 @@
+# Instructions pour Claude Code (local uniquement)
+CLAUDE.md
+.claude/
+
+# Fichiers système
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Fichiers temporaires / sauvegardes d'éditeur
+*.bak
+*.tmp
+*~
