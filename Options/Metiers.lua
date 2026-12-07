@@ -51,7 +51,7 @@ EF:RegisterOptionsPage("metiers", "Métiers", function(frame)
     -- Section : coût / gain des crafts
     local title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     title:SetPoint("TOPLEFT", frame.header, "BOTTOMLEFT", 0, -16)
-    title:SetText("Coût / gain des crafts")
+    title:SetText("Fenêtre des métiers")
 
     local enabled = CreateCheck(frame, "Afficher le coût et le gain dans la fenêtre des métiers",
         "Ajoute le prix de chaque composant, le coût total, la vente et le gain du craft.",
@@ -68,8 +68,16 @@ EF:RegisterOptionsPage("metiers", "Métiers", function(frame)
     bags:SetPoint("TOPLEFT", enabled, "BOTTOMLEFT", 0, -2)
     table.insert(checks, bags)
 
+    local lastRecipe = CreateCheck(frame, "Rouvrir la dernière recette consultée",
+        "À l'ouverture d'un métier, sélectionne la dernière recette consultée "
+            .. "(mémorisée par personnage et par métier).",
+        function() return db.derniereRecette.enabled end,
+        function(v) db.derniereRecette.enabled = v end)
+    lastRecipe:SetPoint("TOPLEFT", bags, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, lastRecipe)
+
     local help = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    help:SetPoint("TOPLEFT", bags, "BOTTOMLEFT", 2, -8)
+    help:SetPoint("TOPLEFT", lastRecipe, "BOTTOMLEFT", 2, -8)
     help:SetWidth(LIST_WIDTH)
     help:SetJustifyH("LEFT")
     help:SetText(

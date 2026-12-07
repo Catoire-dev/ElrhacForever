@@ -16,4 +16,5 @@
     <!-- Métiers (Prix.lua avant CoutCraft.lua) -->
     <Script file="Metiers\Prix.lua"/>
     <Script file="Metiers\CoutCraft.lua"/>
+    <Script file="Metiers\DerniereRecette.lua"/>
 </Ui>

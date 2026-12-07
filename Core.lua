@@ -20,6 +20,10 @@ EF.defaults = {
         vendorLearned = {},   -- [itemID] = prix unitaire appris chez un marchand (cuivre)
         vendorManual = {},    -- [itemID] = prix unitaire saisi à la main (cuivre)
         sourceForced = {},    -- [itemID] = "vendor" | "ah"
+        derniereRecette = {
+            enabled = true,   -- rouvrir la dernière recette consultée
+            recipes = {},     -- ["Perso-Royaume"] = { [professionID] = recipeID }
+        },
     },
 }
 

@@ -679,6 +679,37 @@ function CC:Debug()
             "| parent", Describe(f:GetParent()), "|", DescribePoint(f))
     end
 
+    local DR = EF.DerniereRecette
+    if DR then
+        local ok, saved, prof = pcall(DR.GetSaved, DR)
+        P("Dernière recette : activée", tostring(Cfg().derniereRecette.enabled),
+            "| métier", ok and tostring(prof) or "?", "| mémorisée", ok and tostring(saved) or tostring(saved),
+            "| dernière restaurée", tostring(DR.lastRestored), "via", tostring(DR.lastMethod),
+            "| erreur", DR.lastError or "aucune")
+        if C_TradeSkillUI.GetBaseProfessionInfo then
+            local base = C_TradeSkillUI.GetBaseProfessionInfo() or {}
+            local child = C_TradeSkillUI.GetChildProfessionInfo and C_TradeSkillUI.GetChildProfessionInfo() or {}
+            local ids = C_TradeSkillUI.GetAllRecipeIDs and C_TradeSkillUI.GetAllRecipeIDs() or {}
+            local line = "?"
+            if ids[1] and C_TradeSkillUI.GetTradeSkillLineForRecipe then
+                local a, b, c = C_TradeSkillUI.GetTradeSkillLineForRecipe(ids[1])
+                line = string.format("%s / %s / parent %s", tostring(a), tostring(b), tostring(c))
+            end
+            P(string.format("Métier ouvert : base %s (%s) | sous-métier %s (%s, parent %s) | %d recettes | 1re recette %s -> %s",
+                tostring(base.professionID), tostring(base.professionName),
+                tostring(child.professionID), tostring(child.professionName), tostring(child.parentProfessionID),
+                #ids, tostring(ids[1]), line))
+        end
+        P("Mémorisées : ")
+        for char, profs in pairs(Cfg().derniereRecette.recipes) do
+            for prof, recipe in pairs(profs) do
+                P(string.format("  %s | métier %s -> recette %s", char, tostring(prof), tostring(recipe)))
+            end
+        end
+        P("Journal de la session (depuis le dernier /reload) :")
+        for _, line in ipairs(DR.trace) do P("  " .. line) end
+    end
+
     P("Erreurs rencontrées :", #self.errors == 0 and "aucune" or "")
     for _, err in ipairs(self.errors) do
         P("  - " .. err)

@@ -29,12 +29,16 @@ Dans la fenêtre des métiers (interface moderne `ProfessionsFrame`) :
 
 Les objets connus comme vendus par les marchands (fils, fioles, etc.) n'utilisent jamais le prix HDV : tant que leur prix n'a pas été appris, ils sont signalés en rouge **« prix non appris »**.
 
+### Dernière recette (Métiers)
+
+À l'ouverture d'un métier, la fenêtre se place directement sur la **dernière recette consultée** (mémorisée par personnage et par métier, conservée entre les sessions). Ignoré pour les métiers d'un autre joueur (lien, guilde, artisan PNJ) et si la recette n'est plus disponible. Désactivable dans les options.
+
 ### Options
 
 Accessibles dans **Options → AddOns → Elrhac Forever** :
 
 - **Global** : vide pour l'instant.
-- **Métiers** : activation du coût/gain, déduction des sacs, liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
+- **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
 
 ## Commandes
 
@@ -71,5 +75,6 @@ ElrhacForever/
 │   └── Metiers.lua       onglet "Métiers"
 └── Metiers/
     ├── Prix.lua          sources et formatage des prix
-    └── CoutCraft.lua     coût / gain dans la fenêtre des métiers
+    ├── CoutCraft.lua     coût / gain dans la fenêtre des métiers
+    └── DerniereRecette.lua  rouvre la dernière recette consultée
 ```
