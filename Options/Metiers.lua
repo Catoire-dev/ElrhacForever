@@ -76,8 +76,44 @@ EF:RegisterOptionsPage("metiers", "Métiers", function(frame)
     lastRecipe:SetPoint("TOPLEFT", bags, "BOTTOMLEFT", 0, -2)
     table.insert(checks, lastRecipe)
 
+    local resize = CreateCheck(frame, "Fenêtre des métiers redimensionnable",
+        "Onglet Recettes de la fenêtre des métiers :\n"
+            .. "  - poignée du coin bas-droit : largeur du détail de la recette et hauteur ; "
+            .. "Maj + glisser : zoom ; clic droit : taille d'origine ;\n"
+            .. "  - poignée entre la liste et la recette : largeur de la liste ; "
+            .. "clic droit : largeur d'origine de la liste.\n"
+            .. "La largeur est bloquée si SkillUpForever est actif (son onglet impose la largeur).",
+        function() return db.fenetre.enabled end,
+        function(v)
+            db.fenetre.enabled = v
+            EF.Fenetres:ApplyByName("ProfessionsFrame")
+        end)
+    resize:SetPoint("TOPLEFT", lastRecipe, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, resize)
+
+    local resetSize = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    resetSize:SetSize(130, 20)
+    resetSize:SetPoint("LEFT", resize.label, "RIGHT", 10, 0)
+    resetSize:SetText("Taille d'origine")
+    resetSize:SetScript("OnClick", function()
+        EF.Fenetres:Reset("ProfessionsFrame")
+        EF:RefreshMetiersOptions()
+    end)
+
+    local rankBar = CreateCheck(frame, "Barres de progression des métiers plus lisibles",
+        "Remplace les barres de progression de la fenêtre des métiers (onglet Recettes et onglet "
+            .. "général) par des barres simples à la couleur du métier, texte contrasté. "
+            .. "Celle de l'onglet Recettes suit la largeur de la fenêtre.",
+        function() return db.barreRang.enabled end,
+        function(v)
+            db.barreRang.enabled = v
+            if EF.BarreRang then EF.BarreRang:Update() end
+        end)
+    rankBar:SetPoint("TOPLEFT", resize, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, rankBar)
+
     local help = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    help:SetPoint("TOPLEFT", lastRecipe, "BOTTOMLEFT", 2, -8)
+    help:SetPoint("TOPLEFT", rankBar, "BOTTOMLEFT", 2, -8)
     help:SetWidth(LIST_WIDTH)
     help:SetJustifyH("LEFT")
     help:SetText(
@@ -161,6 +197,7 @@ EF:RegisterOptionsPage("metiers", "Métiers", function(frame)
 
     local function Refresh()
         for _, cb in ipairs(checks) do cb:Refresh() end
+        resetSize:SetEnabled((db.fenetre.size or db.fenetre.scale) and true or false)
 
         -- Objets ayant un prix manuel ou une source forcée, triés par nom
         local ids, seen = {}, {}

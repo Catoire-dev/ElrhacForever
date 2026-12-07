@@ -7,6 +7,7 @@
     <!-- Coeur -->
     <Script file="Core.lua"/>
     <Script file="CopyWindow.lua"/>
+    <Script file="Fenetres.lua"/>
 
     <!-- Options (Options.lua doit rester avant les onglets) -->
     <Script file="Options\Options.lua"/>
@@ -17,4 +18,6 @@
     <Script file="Metiers\Prix.lua"/>
     <Script file="Metiers\CoutCraft.lua"/>
     <Script file="Metiers\DerniereRecette.lua"/>
+    <Script file="Metiers\Fenetre.lua"/>
+    <Script file="Metiers\BarreRang.lua"/>
 </Ui>

@@ -24,6 +24,14 @@ EF.defaults = {
             enabled = true,   -- rouvrir la dernière recette consultée
             recipes = {},     -- ["Perso-Royaume"] = { [professionID] = recipeID }
         },
+        barreRang = {
+            enabled = true,   -- notre barre de progression du métier à la place de celle de Blizzard
+        },
+        fenetre = {
+            enabled = true,   -- poignée de redimensionnement de la fenêtre des métiers
+            -- size  = { dw, dh } : agrandissement par rapport à la taille Blizzard
+            -- scale = zoom (absent = 100 %)
+        },
     },
 }
 
@@ -71,20 +79,37 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
         ApplyDefaults(ElrhacForeverDB, EF.defaults)
         EF.db = ElrhacForeverDB
 
+        -- Ancien emplacement des réglages de redimensionnement (onglet Global)
+        local old = EF.db.global.fenetres
+        if type(old) == "table" then
+            local f = EF.db.metiers.fenetre
+            f.enabled = old.enabled ~= false
+            f.size = old.sizes and old.sizes.ProfessionsFrame
+            f.scale = old.scales and old.scales.ProfessionsFrame
+            EF.db.global.fenetres = nil
+        end
+
         EF:InitOptions()
     end
 end)
 
 -- Commandes slash : /ef ou /elrhac -> ouvre les options
---   /ef debug metiers -> diagnostic de l'affichage coût / gain des crafts
+--   /ef metiers                -> options, onglet Métiers
+--   /ef debug [metiers]        -> diagnostic de l'affichage coût / gain des crafts
+--   /ef debug metiers fenetre  -> diagnostic du redimensionnement de la fenêtre
+--                                 des métiers (2 appels)
 SLASH_ELRHACFOREVER1 = "/ef"
 SLASH_ELRHACFOREVER2 = "/elrhac"
 SlashCmdList.ELRHACFOREVER = function(msg)
     -- Protégé : une erreur ici bloquerait la boîte de chat sans rien afficher
     local ok, err = pcall(function()
         msg = strtrim((msg or ""):lower())
-        if msg:find("^debug") then
+        if msg:find("^debug%s+m[eé]+tiers%s+fen") and EF.Fenetres then
+            EF.Fenetres:ToggleTrace()
+        elseif msg:find("^debug") then
             EF:RunDebug()
+        elseif msg:find("^m[eé]+tiers") then
+            EF:OpenOptions("metiers")
         else
             EF:OpenOptions()
         end

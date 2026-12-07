@@ -38,7 +38,9 @@
         "AuctionatorCraftingInfoProfessionsFrame",
         "AUCTIONATOR_VENDOR_PRICE_CACHE",
         "ProfessionsFrame",
-        "UISpecialFrames"
+        "UISpecialFrames",
+        "ShowUIPanel",
+        "ScrollBoxConstants"
     ],
     // Ne pas analyser les fichiers de config de l'éditeur
     "Lua.workspace.ignoreDir": [

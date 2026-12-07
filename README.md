@@ -33,12 +33,39 @@ Les objets connus comme vendus par les marchands (fils, fioles, etc.) n'utilisen
 
 À l'ouverture d'un métier, la fenêtre se place directement sur la **dernière recette consultée** (mémorisée par personnage et par métier, conservée entre les sessions). Ignoré pour les métiers d'un autre joueur (lien, guilde, artisan PNJ) et si la recette n'est plus disponible. Désactivable dans les options.
 
+### Fenêtre des métiers redimensionnable (Métiers)
+
+Une **poignée** apparaît dans le coin bas-droit de la fenêtre des métiers :
+
+Dans l'onglet Recettes (mode non réduit), deux poignées :
+
+- **coin bas-droit** : glisser change la **largeur du détail de la recette** (partie droite) et/ou la **hauteur** (liste et détail) selon le sens du mouvement de la souris. **Maj + glisser** : **zoom** proportionnel (de 50 % à 200 %). **Clic droit** : taille et zoom d'origine ;
+- **poignée intermédiaire** (trait vertical entre la liste et la recette) : glisser change la **largeur de la liste des recettes** ; la fenêtre s'élargit d'autant et le détail de la recette garde sa largeur. **Clic droit** : largeur d'origine de la liste.
+
+Le contenu suit : les noms de la liste s'affichent en entier dès qu'il y a la place ; dans le détail de la recette, les composants s'élargissent juste assez pour afficher le nom le plus long (cases et prix de l'addon restent alignés en colonne juste après les noms), le nom de la recette s'affiche en entier et la description utilise toute la largeur ; la barres de progression des métiers, en haut, s'élargit avec la fenêtre.
+
+La fenêtre ne peut pas devenir plus petite que sa taille d'origine. Sur les autres onglets et en mode réduit, la poignée du coin ne fait que zoomer.
+
+Le coin haut-gauche reste en place ; taille et zoom sont mémorisés (pour tous les personnages). **Incompatibilité** : l'onglet ajouté par **SkillUpForever** (via la bibliothèque ForeverCore) impose une largeur fixe à la fenêtre ; avec lui, seule la hauteur et le zoom fonctionnent.
+
+Le redimensionnement est traité **fenêtre par fenêtre** (les fenêtres Blizzard ont une mise en page fixe) : seule la fenêtre des métiers est concernée pour l'instant.
+
+### Barres de progression des métiers (Métiers)
+
+Les barres de progression Blizzard de la fenêtre des métiers (onglet Recettes et onglet général) sont remplacées par des barres simples : fond sombre, remplissage d'une couleur unie propre au métier (d'après la teinte des barres Blizzard ; bleu à défaut), texte « Métier : niveau / maximum ».
+
+- **Lisibilité** : le texte est blanc ou noir selon le contraste avec la couleur du métier (règles d'accessibilité WCAG 2) ; sur la partie vide (fond sombre), il reste blanc.
+- **Onglet Recettes** : la barre s'étend sur toute la largeur de la fenêtre (elle suit donc l'élargissement), le bouton de lien du métier (bulle de dialogue) restant à sa droite.
+- **Onglet général** : chaque barre garde la taille et la place de la barre Blizzard.
+
+Désactivable dans les options (les barres Blizzard reviennent).
+
 ### Options
 
 Accessibles dans **Options → AddOns → Elrhac Forever** :
 
 - **Global** : vide pour l'instant.
-- **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
+- **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
 
 ## Commandes
 
@@ -46,6 +73,8 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 |---|---|
 | `/ef` ou `/elrhac` | Ouvre les options |
 | `/ef debug` ou `/efdebug` | Diagnostic de l'affichage coût / gain (fenêtre de texte copiable) |
+| `/ef metiers` | Ouvre les options sur l'onglet Métiers |
+| `/ef debug metiers fenetre` | Diagnostic du redimensionnement de la fenêtre des métiers : 1er appel = démarre l'enregistrement, 2e appel = affiche le rapport (fenêtre copiable) |
 
 ## Installation
 
@@ -69,6 +98,7 @@ ElrhacForever/
 ├── Load.xml              ordre de chargement des fichiers
 ├── Core.lua              namespace, SavedVariable, événements, commandes
 ├── CopyWindow.lua        fenêtre de texte copiable (diagnostic)
+├── Fenetres.lua          redimensionnement des fenêtres (mécanisme commun)
 ├── Options/
 │   ├── Options.lua       catégorie d'options et sous-onglets
 │   ├── Global.lua        onglet "Global"
@@ -76,5 +106,7 @@ ElrhacForever/
 └── Metiers/
     ├── Prix.lua          sources et formatage des prix
     ├── CoutCraft.lua     coût / gain dans la fenêtre des métiers
-    └── DerniereRecette.lua  rouvre la dernière recette consultée
+    ├── DerniereRecette.lua  rouvre la dernière recette consultée
+    ├── Fenetre.lua       fenêtre des métiers redimensionnable
+    └── BarreRang.lua     barres de progression des métiers
 ```
