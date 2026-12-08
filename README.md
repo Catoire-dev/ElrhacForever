@@ -37,12 +37,24 @@ Inspiré de l'affichage du butin de **NaowhForever** : chaque objet ramassé (ou
 
 Options (onglet Global, section Butin) : activation, argent, camelote (cachée par défaut). La position se règle avec le **mode déplacement** (ci-dessous).
 
+### Barre d'expérience (Interface)
+
+Reprise de la barre d'XP de **NaowhForever**, à la place de celle de Blizzard (qui est rendue invisible sans décaler les barres d'action ; option pour la garder) :
+
+- **sur la barre** : remplissage en dégradé bleu, puis à sa suite l'**XP des quêtes accomplies** (orange), en option celle des **quêtes en cours** (orange pâle), puis l'**XP de repos** (bleu) ; trois textes (gauche, centre, droite : niveau, XP actuelle / maximum, pourcentage d'XP ou de repos) ;
+- **autour de la barre** : huit emplacements (en haut, en bas, sur les côtés) au choix : temps de jeu (total et ce niveau, demandé au jeu sans message dans le chat), durée de session, quêtes accomplies (% ou XP), XP de repos, XP par heure, temps avant le niveau, rythme de progression, XP du familier. Un même texte ne s'affiche qu'à un endroit ; si la place manque, la police rétrécit ;
+- **effets** (facultatifs) : brillance, graduations tous les 10 %, pulsation à la remise d'une quête, lueur + étoile quand les quêtes accomplies suffisent pour monter de niveau, flash doré au passage de niveau, détail au survol (XP restante, quêtes, repos, nombre approximatif de monstres à tuer) ;
+- textes visibles seulement au survol (ceux autour, ou tous), cachée en combat, affichée ou non au niveau maximum (cachée en champ de bataille / arène), XP du familier de chasseur en fine ligne verte ;
+- **session** : reprise après un `/reload` (sauf option) ; **Ctrl + clic droit** sur la barre (ou bouton dans les options) pour en démarrer une nouvelle.
+
+Options : onglet **Interface** (taille, opacité du fond, taille des textes, choix des textes…). Position : **mode déplacement**. Non repris de NaowhForever : choix des couleurs, de la police et de la texture, aperçu interactif, rayures sur le repos.
+
 ### Mode déplacement
 
-Tous les éléments déplaçables de l'addon (pour l'instant : l'affichage des objets ramassés) se déplacent au même endroit, comme avec le mode édition du jeu :
+Tous les éléments déplaçables de l'addon (affichage des objets ramassés, barre d'expérience) se déplacent au même endroit, comme avec le mode édition du jeu :
 
 - chaque élément est recouvert d'un **cadre bleu** à son nom : **glisser** pour le déplacer, **clic droit** pour le remettre à sa position d'origine ;
-- une **barre d'outils** en haut de l'écran : **grille aimantée** (case à cocher ; les éléments s'alignent sur la grille), **Tout à l'origine**, **Terminer** (ou **Échap**).
+- une **barre d'outils** en haut de l'écran : **grille aimantée** (case à cocher ; les éléments s'alignent sur la grille), **Tout à l'origine**, **Terminer** (ou **Échap**) ; si le mode édition du jeu est ouvert (et suivi), il est fermé aussi.
 
 Pour l'activer : `/ef deplacer`, bouton **Mode déplacement** dans les options (onglet principal, ou section Butin de l'onglet Global), ou automatiquement en ouvrant le **mode édition du jeu** (désactivable dans l'onglet principal des options). Les positions sont communes à tous les personnages.
 
@@ -105,6 +117,7 @@ Désactivable dans les options (les barres Blizzard reviennent).
 Accessibles dans **Options → AddOns → Elrhac Forever** :
 
 - **Global** : vente automatique de la camelote, réparation automatique, raccourci de marquage des objets à vendre (même fonctionnement que les raccourcis des options d'addons comme GatherMate2 : cliquer sur le bouton, puis appuyer sur la touche voulue, avec Alt/Ctrl/Maj si besoin ; Alt/Ctrl/Maj + clic gauche ou droit est aussi accepté ; Échap efface le raccourci, cliquer à nouveau annule), nombre d'objets marqués et bouton « Tout démarquer ». Le raccourci ne remplace pas l'action normale de la touche : un avertissement s'affiche si elle en a déjà une (y compris Alt + clic gauche avec Bagnon, qui fait clignoter les objets identiques si son option « Activer Résultat Éclair » est cochée). Section **Dialogue des PNJ** : choix unique automatique, quêtes accomplies rendues en priorité. Section **Butin** : butin rapide, affichage des objets ramassés (argent, camelote, mode déplacement).
+- **Interface** : barre d'expérience (activation, affichage, effets, taille, textes sur et autour de la barre, mode déplacement, nouvelle session).
 - **Onglet principal** : boutons vers chaque onglet, bouton **Mode déplacement**, case « Activer aussi avec le mode édition du jeu ».
 - **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
 
@@ -146,7 +159,10 @@ ElrhacForever/
 ├── Options/
 │   ├── Options.lua       catégorie d'options et sous-onglets
 │   ├── Global.lua        onglet "Global"
+│   ├── Interface.lua     onglet "Interface"
 │   └── Metiers.lua       onglet "Métiers"
+├── Interface/
+│   └── BarreXP.lua       barre d'expérience
 ├── Global/
 │   ├── Marchand.lua      vente de la camelote et réparation chez les marchands
 │   ├── Dialogue.lua      choix automatique dans le dialogue des PNJ

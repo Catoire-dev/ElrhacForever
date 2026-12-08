@@ -13,6 +13,7 @@
     <!-- Options (Options.lua doit rester avant les onglets) -->
     <Script file="Options\Options.lua"/>
     <Script file="Options\Global.lua"/>
+    <Script file="Options\Interface.lua"/>
     <Script file="Options\Metiers.lua"/>
 
     <!-- Global -->
@@ -20,6 +21,9 @@
     <Script file="Global\Dialogue.lua"/>
     <Script file="Global\Butin.lua"/>
     <Script file="Global\FluxButin.lua"/>
+
+    <!-- Interface -->
+    <Script file="Interface\BarreXP.lua"/>
 
     <!-- Métiers (Prix.lua avant CoutCraft.lua) -->
     <Script file="Metiers\Prix.lua"/>

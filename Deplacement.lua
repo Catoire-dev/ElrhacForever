@@ -261,12 +261,29 @@ local function CreateToolbar()
     reset:SetText("Tout à l'origine")
     reset:SetScript("OnClick", function() D:ResetAll() end)
 
+    -- Cacher AVANT d'installer OnHide : sinon ce Hide() initial (pendant
+    -- l'activation) terminait aussitôt le mode, et « Terminer » ne faisait
+    -- plus rien la première fois.
+    toolbar:Hide()
+
     -- Échap ferme la barre -> fin du mode
     table.insert(UISpecialFrames, "ElrhacForeverMoveToolbar")
     toolbar:SetScript("OnHide", function()
         if active then D:SetActive(false) end
     end)
-    toolbar:Hide()
+end
+
+-- Fin du mode déplacement : fermer aussi le mode édition du jeu s'il est
+-- ouvert et suivi (comme si on cliquait sur sa croix : le jeu garde la main
+-- sur les modifications non enregistrées).
+local function CloseEditMode()
+    local em = EditModeManagerFrame
+    if not (em and em:IsShown() and Settings().suivreEditMode) or InCombatLockdown() then return end
+    if em.CloseButton and em.CloseButton:IsShown() then
+        em.CloseButton:Click()
+    else
+        HideUIPanel(em)
+    end
 end
 
 ------------------------------------------------------------------------
@@ -305,6 +322,7 @@ function D:SetActive(on)
     end
     RefreshGrid()
     if EF.RefreshGlobalOptions then EF:RefreshGlobalOptions() end
+    if not on then CloseEditMode() end
 end
 
 function D:Toggle() self:SetActive(not active) end

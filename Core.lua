@@ -32,6 +32,38 @@ EF.defaults = {
             fluxMax = 6,            -- nombre maximum de lignes
         },
     },
+    interface = {
+        barreXP = {
+            enabled = true,         -- notre barre d'XP (remplace celle de Blizzard)
+            garderBlizzard = false, -- laisser aussi la barre d'XP de Blizzard
+            niveauMax = false,      -- afficher au niveau maximum (temps de jeu, session)
+            cacherCombat = false,   -- cacher en combat
+            quetesEnCours = false,  -- XP des quêtes en cours (segment pâle)
+            familier = false,       -- XP du familier de chasseur (ligne en bas)
+            sessionReload = false,  -- nouvelle session à chaque /reload
+            survol = "around",      -- textes visibles au survol seulement : "off" | "around" | "all"
+            largeur = 520,
+            hauteur = 26,
+            taillePolice = 13,      -- textes autour de la barre
+            opaciteFond = 0.85,
+            -- effets
+            brillance = true,       -- reflet, ombre et étincelle au bout du remplissage
+            graduations = true,     -- marques tous les 10 %
+            pulsation = false,      -- XP d'une quête rendue : flash + montant qui s'élève
+            pretNiveau = false,     -- lueur + étoile quand les quêtes accomplies suffisent
+            flashNiveau = false,    -- flash doré au passage de niveau
+            detail = false,         -- détail au survol (infobulle)
+            -- textes sur la barre (voir EF.BarreXP.INSIDE_CHOICES)
+            dans = { gauche = "level", centre = "xp", droite = "percent" },
+            -- textes autour de la barre (voir EF.BarreXP.SLOT_CHOICES)
+            autour = {
+                hautGauche = "played", haut = "none", hautDroite = "none",
+                gauche = "none", droite = "none",
+                basGauche = "pace", bas = "none", basDroite = "none",
+            },
+            sessions = {},          -- ["Perso-Royaume"] = { start, xp } (reprise au /reload)
+        },
+    },
     deplacement = {
         grille = true,            -- mode déplacement : grille aimantée
         suivreEditMode = true,    -- mode déplacement aussi pendant le mode édition du jeu

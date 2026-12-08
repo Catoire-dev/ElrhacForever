@@ -53,7 +53,16 @@
         "COPPER_AMOUNT",
         "issecretvalue",
         "ElrhacForeverMoveToolbar",
-        "EditModeManagerFrame"
+        "EditModeManagerFrame",
+        "StatusTrackingBarManager",
+        "StatusTrackingBarInfo",
+        "ElrhacForeverBarreXP",
+        "ElrhacForeverChoixPopup",
+        "NUM_CHAT_WINDOWS",
+        "MAX_PLAYER_LEVEL",
+        "STANDARD_TEXT_FONT",
+        "NUM_CHAT_WINDOWS",
+        "PixelUtil"
     ],
     // Ne pas analyser les fichiers de config de l'éditeur
     "Lua.workspace.ignoreDir": [
