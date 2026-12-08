@@ -1,6 +1,6 @@
--- ElrhacForever - Options : onglet "Interface"
--- Les réglages sont stockés dans EF.db.interface
--- Section « Barre d'expérience » : EF.db.interface.barreXP (Interface/BarreXP.lua)
+-- ElrhacForever - Options : onglet "Barre d'XP"
+-- Réglages : EF.db.interface.barreXP (Interface/BarreXP.lua).
+-- La case « Afficher la barre d'expérience » existe aussi dans l'onglet Interface.
 
 local ADDON_NAME, EF = ...
 
@@ -94,6 +94,7 @@ local function OpenPopup(owner, choices, current, onPick)
         })
         popup:SetBackdropColor(0, 0, 0, 0.95)
         popup:EnableMouse(true)
+        popup:SetClampedToScreen(true)
         popup.buttons = {}
         -- Clic ailleurs = fermer
         popup:SetScript("OnEvent", function(self)
@@ -151,17 +152,82 @@ local function CreateChoice(parent, label, width, choices, tooltip, get, set)
     local btn = CreateFrame("Button", nil, holder, "UIPanelButtonTemplate")
     btn:SetSize(width, 22)
     btn:SetPoint("TOPLEFT", 0, -14)
+    -- choices : liste, ou fonction qui la renvoie (listes calculées à l'ouverture)
+    local function List()
+        return type(choices) == "function" and choices() or choices
+    end
     btn:SetScript("OnClick", function(self)
-        OpenPopup(self, choices, get(), set)
+        OpenPopup(self, List(), get(), set)
     end)
     btn:SetScript("OnHide", function(self)
         if popup and popup.owner == self then popup:Hide() end
     end)
     Tooltip(btn, label, tooltip)
     holder.Refresh = function()
-        btn:SetText(ChoiceLabel(choices, get()))
+        btn:SetText(ChoiceLabel(List(), get()))
     end
     return holder
+end
+
+-- Pastille de couleur : clic = sélecteur de couleur du jeu, clic droit = défaut
+local function OpenColorPicker(c, onChange)
+    local prev = { r = c.r, g = c.g, b = c.b }
+    local function Changed()
+        local r, g, b = ColorPickerFrame:GetColorRGB()
+        onChange(r, g, b)
+    end
+    local function Cancel()
+        onChange(prev.r, prev.g, prev.b)
+    end
+    if ColorPickerFrame.SetupColorPickerAndShow then
+        ColorPickerFrame:SetupColorPickerAndShow({
+            r = c.r, g = c.g, b = c.b, hasOpacity = false,
+            swatchFunc = Changed, cancelFunc = Cancel,
+        })
+    else
+        ColorPickerFrame.hasOpacity = false
+        ColorPickerFrame.func = Changed
+        ColorPickerFrame.cancelFunc = Cancel
+        ColorPickerFrame.previousValues = prev
+        ColorPickerFrame:SetColorRGB(c.r, c.g, c.b)
+        ColorPickerFrame:Hide()
+        ColorPickerFrame:Show()
+    end
+end
+
+local function CreateColorSwatch(parent, label, tooltip, get, set)
+    local btn = CreateFrame("Button", nil, parent)
+    btn:SetSize(190, 22)
+    btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    local border = btn:CreateTexture(nil, "BACKGROUND")
+    border:SetSize(20, 20)
+    border:SetPoint("LEFT")
+    border:SetColorTexture(0.6, 0.6, 0.6, 1)
+    local swatch = btn:CreateTexture(nil, "ARTWORK")
+    swatch:SetPoint("TOPLEFT", border, "TOPLEFT", 2, -2)
+    swatch:SetPoint("BOTTOMRIGHT", border, "BOTTOMRIGHT", -2, 2)
+    local text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    text:SetPoint("LEFT", border, "RIGHT", 6, 0)
+    text:SetText(label)
+    btn:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+
+    btn.Refresh = function()
+        local c = get()
+        swatch:SetColorTexture(c.r, c.g, c.b, 1)
+    end
+    btn:SetScript("OnClick", function(self, button)
+        if button == "RightButton" then
+            set(nil)
+        else
+            OpenColorPicker(get(), function(r, g, b)
+                set(r, g, b)
+                self:Refresh()
+            end)
+        end
+        self:Refresh()
+    end)
+    Tooltip(btn, label, (tooltip and tooltip .. "\n\n" or "") .. "Clic : choisir la couleur. Clic droit : couleur par défaut.")
+    return btn
 end
 
 local function SectionTitle(parent, text)
@@ -174,7 +240,7 @@ end
 -- Onglet
 ------------------------------------------------------------------------
 
-EF:RegisterOptionsPage("interface", "Interface", function(frame)
+EF:RegisterOptionsPage("barreXP", "Barre d'XP", function(frame)
     local X = EF.BarreXP
     local s = X.Settings()
     local widgets = {}
@@ -209,21 +275,17 @@ EF:RegisterOptionsPage("interface", "Interface", function(frame)
     scroll:SetScrollChild(content)
     scroll:SetScript("OnSizeChanged", function(_, w) content:SetWidth(w) end)
 
-    -- Section : barre d'expérience
-    local title = SectionTitle(content, "Barre d'expérience")
-    title:SetPoint("TOPLEFT", 0, -4)
-
     local enable = Add(CreateCheck(content, "Afficher la barre d'expérience",
         "Une barre d'expérience plus lisible (reprise de NaowhForever) : niveau, XP et pourcentage sur "
             .. "la barre, XP des quêtes accomplies (orange) et XP de repos (bleu) dessinées après le "
             .. "remplissage, textes autour (temps de jeu, session, XP/h...). Remplace la barre de Blizzard. "
             .. "Se déplace avec le mode déplacement. Ctrl + clic droit sur la barre : nouvelle session.",
         Getter("enabled"), Setter("enabled")))
-    enable:SetPoint("TOPLEFT", title, "BOTTOMLEFT", -2, -6)
+    enable:SetPoint("TOPLEFT", -2, -4)
 
     local moveBtn = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     moveBtn:SetSize(150, 22)
-    moveBtn:SetPoint("TOPLEFT", COL2, -26)
+    moveBtn:SetPoint("TOPLEFT", COL2, -5)
     moveBtn:SetText("Mode déplacement")
     moveBtn:SetScript("OnClick", function() EF.Deplacement:SetActive(true) end)
 
@@ -306,12 +368,54 @@ EF:RegisterOptionsPage("interface", "Interface", function(frame)
         Getter("opaciteFond"), Setter("opaciteFond")))
     alpha:SetPoint("TOPLEFT", font, "TOPLEFT", COL2, 0)
 
+    -- Apparence : police, contour, texture
+    local CHOICE_W, CHOICE_GAP = 195, 10
+    local lookTitle = SectionTitle(content, "Apparence")
+    lookTitle:SetPoint("TOPLEFT", font, "BOTTOMLEFT", 0, -16)
+    local fontChoice = Add(CreateChoice(content, "Police des textes", CHOICE_W,
+        function() return X:FontChoices() end,
+        "Police de tous les textes de la barre. Les polices d'autres addons (LibSharedMedia) "
+            .. "sont proposées si l'un d'eux la fournit.",
+        Getter("police"), Setter("police")))
+    fontChoice:SetPoint("TOPLEFT", lookTitle, "BOTTOMLEFT", 0, -6)
+    local outline = Add(CreateChoice(content, "Contour des textes", CHOICE_W, X.OUTLINES,
+        "Contour noir autour des lettres, ou ombre portée.",
+        Getter("contour"), Setter("contour")))
+    outline:SetPoint("TOPLEFT", fontChoice, "TOPLEFT", CHOICE_W + CHOICE_GAP, 0)
+    local texture = Add(CreateChoice(content, "Texture de la barre", CHOICE_W,
+        function() return X:TextureChoices() end,
+        "Texture du remplissage, des quêtes, du repos et du familier. Les textures d'autres addons "
+            .. "(LibSharedMedia) sont proposées si l'un d'eux la fournit.",
+        Getter("texture"), Setter("texture")))
+    texture:SetPoint("TOPLEFT", outline, "TOPLEFT", CHOICE_W + CHOICE_GAP, 0)
+
+    -- Couleurs (2 colonnes)
+    local colorTitle = SectionTitle(content, "Couleurs")
+    colorTitle:SetPoint("TOPLEFT", fontChoice, "BOTTOMLEFT", 0, -14)
+    local lastColor
+    for i, c in ipairs(X.COLORS) do
+        local key = c.key
+        local sw = Add(CreateColorSwatch(content, c.label, c.help,
+            function() return X:Color(key) end,
+            function(r, g, b) X:SetColor(key, r, g, b) end))
+        local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+        sw:SetPoint("TOPLEFT", colorTitle, "BOTTOMLEFT", col * COL2, -6 - row * 24)
+        if col == 0 then lastColor = sw end
+    end
+    local resetColors = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
+    resetColors:SetSize(170, 22)
+    resetColors:SetPoint("TOPLEFT", lastColor, "TOPLEFT", COL2, 0)
+    resetColors:SetText("Couleurs par défaut")
+    resetColors:SetScript("OnClick", function()
+        X:ResetColors()
+        RefreshAll()
+    end)
+
     -- Textes
     local TEXT_HELP = "Un même texte ne s'affiche qu'à un seul endroit : le choisir ici le retire "
         .. "de son ancien emplacement."
     local insideTitle = SectionTitle(content, "Textes sur la barre")
-    insideTitle:SetPoint("TOPLEFT", font, "BOTTOMLEFT", 0, -16)
-    local CHOICE_W, CHOICE_GAP = 195, 10
+    insideTitle:SetPoint("TOPLEFT", lastColor, "BOTTOMLEFT", 0, -16)
     local lastInside
     for i, spot in ipairs(X.INSIDE) do
         local key = spot.key

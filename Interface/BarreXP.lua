@@ -13,9 +13,12 @@
 --   * cache la barre d'XP de Blizzard (SetAlpha(0), pas Hide : la disposition des
 --     barres d'action ne bouge pas), sauf option ;
 --   * Ctrl + clic droit sur la barre : nouvelle session (durée, XP/h).
--- Non repris : choix des couleurs / police / texture, aperçu interactif des
--- options, rayures sur le repos (image propre à NaowhForever), lien avec leur
--- barre de réputation.
+--   * couleurs, police, contour et texture réglables (polices / textures de
+--     LibSharedMedia si un autre addon la fournit) ;
+--   * réglages par défaut = configuration de l'utilisateur dans NaowhForever
+--     (couleurs, position), recréée ici pour pouvoir supprimer NaowhForever.
+-- Non repris : aperçu interactif des options, rayures sur le repos (image propre
+-- à NaowhForever), lien avec leur barre de réputation.
 -- Réglages : EF.db.interface.barreXP. Position : mode déplacement commun
 -- (Deplacement.lua, clé "barreXP").
 
@@ -41,10 +44,10 @@ local HIDDEN_BELOW = 0.5
 local TRACK_RAISE, EDGE_RAISE, TEXT_RAISE, FX_RAISE = 1, 4, 5, 6
 local QUEST_SCAN_DELAY = 0.3
 local PET_LINE = 3
-local FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 local FLAT = "Interface\\Buttons\\WHITE8x8"
 local STAR = "Interface\\Cooldown\\star4"
-local DEFAULT_POS = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 190 }
+-- Position par défaut : celle de la barre de l'utilisateur dans NaowhForever
+local DEFAULT_POS = { point = "CENTER", relPoint = "CENTER", x = 0, y = -67 }
 local PVP_INSTANCES = { pvp = true, arena = true }
 
 local LOOK = { SHEEN = 0.16, SHADE = 0.22, SPARK_W = 8, SPARK = 0.6, TICKS = 10, TICK_ALPHA = 0.35,
@@ -55,19 +58,54 @@ local READY = { LOW = 0.1, HIGH = 0.5, BEAT = 0.9, STAR = 16 }
 local LEVEL = { FLASH = 0.75, IN = 0.15, DRAIN = 0.7, GONE = 0.01 }
 local KILL = { BASE = 45, PER_LEVEL = 5, RESTED = 2 }   -- estimation de l'XP d'un monstre de son niveau
 
--- Couleurs (thème par défaut de NaowhForever)
+-- Couleurs par défaut : celles de l'utilisateur dans NaowhForever (remplissage,
+-- quêtes, quêtes en cours, repos), sinon le thème par défaut de NaowhForever.
+-- Réglables : EF.db.interface.barreXP.couleurs[clé] = { r, g, b } (absent = défaut)
 local COLOR = {
-    bg     = { r = 0x19 / 255, g = 0x1b / 255, b = 0x1d / 255 },
-    quest  = { r = 0xf2 / 255, g = 0xa9 / 255, b = 0x00 / 255 },
-    rested = { r = 0x1e / 255, g = 0x40 / 255, b = 0xaf / 255 },
-    pet    = { r = 0x5f / 255, g = 0xc2 / 255, b = 0x4a / 255 },
-    gold   = { r = 1, g = 0.82, b = 0.25 },
+    gold = { r = 1, g = 0.82, b = 0.25 },
 }
-local FILL_FROM = CreateColor(0x00 / 255, 0x4f / 255, 0x85 / 255, 1)
-local FILL_TO   = CreateColor(0x00 / 255, 0x91 / 255, 0xed / 255, 1)
-local OPEN_ALPHA = 0.4
+local FILL_DARK = 0.55       -- début du dégradé du remplissage = couleur x 0,55
+
+X.COLORS = {
+    { key = "remplissage", label = "Remplissage", r = 0, g = 1, b = 0.0470588,
+      help = "Ton expérience. Le début de la barre est d'une teinte plus sombre." },
+    { key = "quetes", label = "Quêtes accomplies", r = 0, g = 0.2705882, b = 0.0117647,
+      help = "L'XP des quêtes accomplies, et son texte." },
+    { key = "quetesEnCours", label = "Quêtes en cours", r = 0.4392157, g = 0, b = 0.0235294,
+      help = "L'XP des quêtes en cours (case « XP des quêtes en cours »)." },
+    { key = "repos", label = "Repos", r = 0, g = 0.4, b = 0.7019608,
+      help = "L'XP de repos, et son texte." },
+    { key = "familier", label = "XP du familier", r = 0x5f / 255, g = 0xc2 / 255, b = 0x4a / 255,
+      help = "L'XP du familier de chasseur, et son texte." },
+    { key = "fond", label = "Fond", r = 0x19 / 255, g = 0x1b / 255, b = 0x1d / 255,
+      help = "Derrière le remplissage (opacité réglable plus bas)." },
+    { key = "bordure", label = "Bordure", r = 0, g = 0, b = 0, help = "Le trait autour de la barre." },
+}
+local COLOR_BY_KEY = {}
+for _, c in ipairs(X.COLORS) do COLOR_BY_KEY[c.key] = c end
+
+-- Couleurs des textes (quêtes, repos, familier : suivent les couleurs de la barre)
 local HEX = { label = "|cff9a9ea6", value = "|cfff0f1f3", quest = "|cfff2a900", rested = "|cff6b8cff",
     pet = "|cff5fc24a" }
+
+-- Polices et textures intégrées (+ celles de LibSharedMedia si présente)
+local BUILTIN_FONTS = {
+    { value = "Friz Quadrata", path = "Fonts\\FRIZQT__.TTF" },
+    { value = "Arial Narrow", path = "Fonts\\ARIALN.TTF" },
+    { value = "Morpheus", path = "Fonts\\MORPHEUS.TTF" },
+    { value = "Skurri", path = "Fonts\\SKURRI.TTF" },
+}
+local BUILTIN_TEXTURES = {
+    { value = "Blizzard", path = "Interface\\TargetingFrame\\UI-StatusBar" },
+    { value = "Blizzard (raid)", path = "Interface\\RaidFrame\\Raid-Bar-Hp-Fill" },
+    { value = "Blizzard (compétences)", path = "Interface\\PaperDollInfoFrame\\UI-Character-Skills-Bar" },
+}
+X.OUTLINES = {
+    { value = "NONE", label = "Aucun" },
+    { value = "", label = "Ombre" },
+    { value = "OUTLINE", label = "Contour" },
+    { value = "THICKOUTLINE", label = "Contour épais" },
+}
 
 ------------------------------------------------------------------------
 -- Emplacements et textes (aussi utilisés par Options/Interface.lua)
@@ -171,6 +209,83 @@ local function On()
     return s and s.enabled
 end
 
+-- Couleur réglée (table {r, g, b}) ou par défaut
+function X:Color(key)
+    local s = Settings()
+    local c = s and s.couleurs[key]
+    if c then return c end
+    local d = COLOR_BY_KEY[key]
+    return { r = d.r, g = d.g, b = d.b }
+end
+
+function X:SetColor(key, r, g, b)
+    local s = Settings()
+    s.couleurs[key] = r and { r = r, g = g, b = b } or nil
+    self:Apply()
+end
+
+function X:ResetColors()
+    wipe(Settings().couleurs)
+    self:Apply()
+end
+
+local function LSM()
+    return LibStub and LibStub("LibSharedMedia-3.0", true)
+end
+
+-- Choix proposés dans les options (listes recalculées à chaque ouverture :
+-- LibSharedMedia peut avoir reçu de nouvelles entrées)
+local function MediaChoices(builtin, kind, defaultLabel, selected)
+    local list, seen = { { value = "", label = defaultLabel } }, { [""] = true }
+    for _, m in ipairs(builtin) do
+        table.insert(list, { value = m.value, label = m.value })
+        seen[m.value] = true
+    end
+    local lsm = LSM()
+    if lsm then
+        for _, name in ipairs(lsm:List(kind)) do
+            if not seen[name] then
+                table.insert(list, { value = name, label = name })
+                seen[name] = true
+            end
+        end
+    end
+    if selected and not seen[selected] then
+        table.insert(list, { value = selected, label = selected .. " (indisponible)" })
+    end
+    return list
+end
+
+function X:FontChoices()
+    return MediaChoices(BUILTIN_FONTS, "font", "Police du jeu", Settings().police)
+end
+
+function X:TextureChoices()
+    return MediaChoices(BUILTIN_TEXTURES, "statusbar", "Unie", Settings().texture)
+end
+
+local function MediaPath(builtin, kind, name)
+    if not name or name == "" then return nil end
+    for _, m in ipairs(builtin) do
+        if m.value == name then return m.path end
+    end
+    local lsm = LSM()
+    return lsm and lsm:Fetch(kind, name, true) or nil
+end
+
+local function FontPath()
+    return MediaPath(BUILTIN_FONTS, "font", Settings().police) or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+end
+
+local function TexturePath()
+    return MediaPath(BUILTIN_TEXTURES, "statusbar", Settings().texture) or FLAT
+end
+
+local function Hex(c)
+    return ("|cff%02x%02x%02x"):format(math.floor(c.r * 255 + 0.5), math.floor(c.g * 255 + 0.5),
+        math.floor(c.b * 255 + 0.5))
+end
+
 local function TextOf(which)
     return SAME_TEXT[which] or which
 end
@@ -252,8 +367,14 @@ local function InPvP()
     return PVP_INSTANCES[kind] == true
 end
 
+-- GetRealmName() renvoie "" sur ce client : royaume = n° de serveur du GUID
+-- (UnitGUID("player") = "Player-<serveur>-<id>")
 local function CharKey()
-    return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
+    local realm = GetRealmName()
+    if not realm or realm == "" then
+        realm = (UnitGUID("player") or ""):match("^Player%-(%d+)%-") or "?"
+    end
+    return (UnitName("player") or "?") .. "-" .. realm
 end
 
 ------------------------------------------------------------------------
@@ -498,10 +619,20 @@ local function FitRow(w, left, mid, right, placeMid, midIndex)
     end
 end
 
+-- Police et contour réglés ; "NONE" = rien, "" = ombre portée
 local function SetFontSize(fs, size)
-    if fs.efSize == size then return end
-    fs.efSize = size
-    fs:SetFont(FONT, size, "OUTLINE")
+    local s = Settings()
+    local font, outline = FontPath(), s and s.contour or "OUTLINE"
+    if fs.efSize == size and fs.efFont == font and fs.efOutline == outline then return end
+    fs.efSize, fs.efFont, fs.efOutline = size, font, outline
+    local flags = (outline == "NONE" or outline == "") and "" or outline
+    if not fs:SetFont(font, size, flags) then fs:SetFont(STANDARD_TEXT_FONT, size, flags) end
+    if outline == "" then
+        fs:SetShadowOffset(1, -1)
+        fs:SetShadowColor(0, 0, 0, 1)
+    else
+        fs:SetShadowOffset(0, 0)
+    end
 end
 
 -- Largeur qu'aurait le texte à la taille de base
@@ -615,12 +746,6 @@ local function Flat(parent, layer, sub, blend)
     return tex
 end
 
-local function Colored(parent, layer, sub, c, alpha)
-    local tex = Flat(parent, layer, sub)
-    tex:SetVertexColor(c.r, c.g, c.b, alpha or 1)
-    return tex
-end
-
 local function NewFont(parent, size)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     SetFontSize(fs, size)
@@ -641,20 +766,18 @@ local function BuildLook(b)
     local track = b.track
 
     b.fill = Flat(track, "ARTWORK", 0)
-    b.fill:SetGradient("HORIZONTAL", FILL_FROM, FILL_TO)
-    b.open = Colored(track, "ARTWORK", -1, COLOR.quest, OPEN_ALPHA)
-    b.rested = Colored(track, "ARTWORK", 0, COLOR.rested, LOOK.RESTED_ALPHA)
-    b.done = Colored(track, "ARTWORK", 1, COLOR.quest, 1)
+    b.open = Flat(track, "ARTWORK", -1)
+    b.rested = Flat(track, "ARTWORK", 0)
+    b.done = Flat(track, "ARTWORK", 1)
     b.restedEdge = track:CreateTexture(nil, "ARTWORK", nil, 2)
     b.restedEdge:SetWidth(1)
-    b.restedEdge:SetColorTexture(Lift(COLOR.rested.r), Lift(COLOR.rested.g), Lift(COLOR.rested.b), LOOK.RESTED_EDGE)
 
     -- Familier (chasseur) : fine ligne en bas
-    b.petBack = Colored(track, "OVERLAY", 1, COLOR.bg, 1)
+    b.petBack = Flat(track, "OVERLAY", 1)
     b.petBack:SetPoint("BOTTOMLEFT")
     b.petBack:SetPoint("BOTTOMRIGHT")
     b.petBack:SetHeight(PET_LINE)
-    b.pet = Colored(track, "OVERLAY", 2, COLOR.pet, 1)
+    b.pet = Flat(track, "OVERLAY", 2)
     b.pet:SetPoint("BOTTOMLEFT")
     b.pet:SetHeight(PET_LINE)
     b.petBack:Hide()
@@ -682,7 +805,6 @@ local function BuildLook(b)
 
     -- Effets
     b.readyGlow = Flat(track, "OVERLAY", 3, "ADD")
-    b.readyGlow:SetVertexColor(Lift(COLOR.quest.r), Lift(COLOR.quest.g), Lift(COLOR.quest.b), 1)
     b.readyGlow:SetAllPoints(b.done)
     b.readyGlow:Hide()
     b.readyBeat = Beat(b.readyGlow)
@@ -700,9 +822,11 @@ local function BuildLook(b)
     b.edge = CreateFrame("Frame", nil, b)
     b.edge:SetAllPoints()
     b.edge:SetFrameLevel(b:GetFrameLevel() + EDGE_RAISE)
+    b.edges = {}
     local function Edge(p1, p2, horiz)
         local t = b.edge:CreateTexture(nil, "OVERLAY")
         t:SetColorTexture(0, 0, 0, 1)
+        table.insert(b.edges, t)
         t:SetPoint(p1)
         t:SetPoint(p2)
         if PixelUtil then
@@ -765,15 +889,56 @@ local function BuildLook(b)
     b.star:Hide()
     b.starBeat = Beat(b.star)
     b.gainText = NewFont(b.fx, PULSE.SIZE)
-    b.gainText:SetTextColor(Lift(COLOR.quest.r), Lift(COLOR.quest.g), Lift(COLOR.quest.b), 1)
     b.gainText:Hide()
     b.gainRise = Rise(b.gainText)
+end
+
+-- Couleurs et texture réglées
+local function Paint(b)
+    local s = Settings()
+    local tex = TexturePath()
+    local fill, q, r = X:Color("remplissage"), X:Color("quetes"), X:Color("repos")
+    local p, bg, e = X:Color("familier"), X:Color("fond"), X:Color("bordure")
+
+    local o = X:Color("quetesEnCours")
+    b.fill:SetTexture(tex)
+    b.fill:SetGradient("HORIZONTAL", CreateColor(fill.r * FILL_DARK, fill.g * FILL_DARK, fill.b * FILL_DARK, 1),
+        CreateColor(fill.r, fill.g, fill.b, 1))
+    b.done:SetTexture(tex)
+    b.done:SetVertexColor(q.r, q.g, q.b, 1)
+    b.open:SetTexture(tex)
+    b.open:SetVertexColor(o.r, o.g, o.b, 1)
+    b.rested:SetTexture(tex)
+    b.rested:SetVertexColor(r.r, r.g, r.b, LOOK.RESTED_ALPHA)
+    b.restedEdge:SetColorTexture(Lift(r.r), Lift(r.g), Lift(r.b), LOOK.RESTED_EDGE)
+    b.pet:SetTexture(tex)
+    b.pet:SetVertexColor(p.r, p.g, p.b, 1)
+    b.petBack:SetVertexColor(bg.r, bg.g, bg.b, 1)
+    b.bg:SetColorTexture(bg.r, bg.g, bg.b, s.opaciteFond)
+    for _, t in ipairs(b.edges) do t:SetColorTexture(e.r, e.g, e.b, 1) end
+    b.readyGlow:SetVertexColor(Lift(q.r), Lift(q.g), Lift(q.b), 1)
+    b.gainText:SetTextColor(Lift(q.r), Lift(q.g), Lift(q.b), 1)
+
+    -- Textes : mêmes couleurs que la barre (comme NaowhForever avec des couleurs choisies)
+    HEX.quest = Hex(q)
+    HEX.rested = Hex(r)
+    HEX.pet = Hex(p)
+
+    -- Police / contour : forcer la réapplication
+    for _, list in ipairs({ b.inside, b.slots, { b.gainText } }) do
+        for _, fs in ipairs(list) do
+            local size = fs.efSize
+            fs.efSize = nil
+            SetFontSize(fs, size or 13)
+            fs.efText = nil
+        end
+    end
+    b.fitKey = nil
 end
 
 local function SizeBar(b, w, h)
     local s = Settings()
     b:SetSize(w, h)
-    b.bg:SetColorTexture(COLOR.bg.r, COLOR.bg.g, COLOR.bg.b, s.opaciteFond)
     b.sheen:SetHeight(h / 2)
     b.shade:SetHeight(h / 3)
     local notch = math.max(LOOK.TICK_MIN, math.floor(h * LOOK.TICK_SHARE + 0.5))
@@ -959,7 +1124,7 @@ local function ShowBreakdown()
     if questDone > 0 then
         local ready = questDone >= left
         GameTooltip:AddLine((ready and TEXT.TIP_ENOUGH or TEXT.TIP_DONE):format(Grouped(questDone)),
-            COLOR.quest.r, COLOR.quest.g, COLOR.quest.b)
+            X:Color("quetes").r, X:Color("quetes").g, X:Color("quetes").b)
     end
     if questOpen > 0 then GameTooltip:AddLine(TEXT.TIP_OPEN:format(Grouped(questOpen)), 1, 1, 1) end
     if rested > 0 then GameTooltip:AddLine(TEXT.TIP_RESTED:format(Grouped(rested)), 0.42, 0.55, 1) end
@@ -1207,6 +1372,7 @@ function X:Apply()
     if not sessionStart then sessionStart, sessionXP = time(), 0 end
 
     SizeBar(bar, math.max(s.largeur, X.MIN_WIDTH), s.hauteur)
+    Paint(bar)
 
     lastXP, lastXPMax = UnitXP("player"), UnitXPMax("player")
     inPvP = InPvP()

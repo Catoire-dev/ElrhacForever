@@ -14,6 +14,7 @@
     <Script file="Options\Options.lua"/>
     <Script file="Options\Global.lua"/>
     <Script file="Options\Interface.lua"/>
+    <Script file="Options\BarreXP.lua"/>
     <Script file="Options\Metiers.lua"/>
 
     <!-- Global -->

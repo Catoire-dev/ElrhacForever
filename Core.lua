@@ -54,6 +54,11 @@ EF.defaults = {
             hauteur = 26,
             taillePolice = 13,      -- textes autour de la barre
             opaciteFond = 0.85,
+            -- apparence (voir EF.BarreXP.COLORS / FontChoices / TextureChoices / OUTLINES)
+            couleurs = {},          -- [clé] = { r, g, b } ; absent = couleur par défaut
+            police = "",            -- "" = police du jeu
+            contour = "OUTLINE",    -- "NONE" | "" (ombre) | "OUTLINE" | "THICKOUTLINE"
+            texture = "",           -- "" = unie
             -- effets
             brillance = true,       -- reflet, ombre et étincelle au bout du remplissage
             graduations = true,     -- marques tous les 10 %
@@ -163,6 +168,10 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
         -- Ancienne position de l'affichage du butin (remplacée par le mode
         -- déplacement commun ; cadre de taille différente : position abandonnée)
         EF.db.global.butin.fluxPos = nil
+
+        -- Ancien drapeau d'import des réglages de NaowhForever (import retiré :
+        -- la config de l'utilisateur est devenue les réglages par défaut)
+        EF.db.interface.barreXP.importNaowh = nil
 
         EF:InitOptions()
     end

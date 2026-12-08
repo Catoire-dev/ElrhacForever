@@ -62,7 +62,7 @@ En bas du panneau, **l'icône choisie** et ses mots-clés connus (fichier, coule
 
 Les noms de fichiers, les couleurs et les classes viennent de `Global/IconesData.lua`, généré hors du jeu par `Outils/generer_icones.py` (voir Développement). Le dictionnaire français → anglais est dans `Global/IconesDico.lua` (entrées à compléter librement).
 
-### Barre d'expérience (Interface)
+### Barre d'expérience (Barre d'XP)
 
 Reprise de la barre d'XP de **NaowhForever**, à la place de celle de Blizzard (qui est rendue invisible sans décaler les barres d'action ; option pour la garder) :
 
@@ -72,7 +72,10 @@ Reprise de la barre d'XP de **NaowhForever**, à la place de celle de Blizzard (
 - textes visibles seulement au survol (ceux autour, ou tous), cachée en combat, affichée ou non au niveau maximum (cachée en champ de bataille / arène), XP du familier de chasseur en fine ligne verte ;
 - **session** : reprise après un `/reload` (sauf option) ; **Ctrl + clic droit** sur la barre (ou bouton dans les options) pour en démarrer une nouvelle.
 
-Options : onglet **Interface** (taille, opacité du fond, taille des textes, choix des textes…). Position : **mode déplacement**. Non repris de NaowhForever : choix des couleurs, de la police et de la texture, aperçu interactif, rayures sur le repos.
+- **apparence** : 7 couleurs réglables (remplissage, quêtes accomplies, quêtes en cours, repos, familier, fond, bordure ; clic droit sur une pastille = couleur par défaut), police, contour des textes (aucun, ombre, contour, contour épais) et texture de la barre (polices et textures de LibSharedMedia proposées si un autre addon la fournit) ;
+- **réglages par défaut** : ceux de la barre d'XP que j'utilisais dans NaowhForever (remplissage vert, quêtes accomplies vert foncé, quêtes en cours rouge foncé, repos bleu ; position au centre de l'écran, un peu sous le milieu), recréés ici pour pouvoir supprimer NaowhForever.
+
+Options : onglet **Barre d'XP** ; la case d'activation est aussi dans l'onglet **Interface**. Position : **mode déplacement**. Non repris de NaowhForever : aperçu interactif, rayures sur le repos.
 
 ### Mode déplacement
 
@@ -142,7 +145,8 @@ Désactivable dans les options (les barres Blizzard reviennent).
 Accessibles dans **Options → AddOns → Elrhac Forever** :
 
 - **Global** : vente automatique de la camelote, réparation automatique, raccourci de marquage des objets à vendre (même fonctionnement que les raccourcis des options d'addons comme GatherMate2 : cliquer sur le bouton, puis appuyer sur la touche voulue, avec Alt/Ctrl/Maj si besoin ; Alt/Ctrl/Maj + clic gauche ou droit est aussi accepté ; Échap efface le raccourci, cliquer à nouveau annule), nombre d'objets marqués et bouton « Tout démarquer ». Le raccourci ne remplace pas l'action normale de la touche : un avertissement s'affiche si elle en a déjà une (y compris Alt + clic gauche avec Bagnon, qui fait clignoter les objets identiques si son option « Activer Résultat Éclair » est cochée). Section **Dialogue des PNJ** : choix unique automatique, quêtes accomplies rendues en priorité. Section **Butin** : butin rapide, affichage des objets ramassés (argent, camelote, mode déplacement). Section **Courrier** : bouton « Rerolls » de la boîte aux lettres. Section **Macros** : panneau de recherche dans le choix d'icône.
-- **Interface** : barre d'expérience (activation, affichage, effets, taille, textes sur et autour de la barre, mode déplacement, nouvelle session).
+- **Interface** : activation de la barre d'expérience (et bouton vers ses réglages).
+- **Barre d'XP** : tous les réglages de la barre d'expérience (activation, affichage, effets, taille, apparence et couleurs, textes sur et autour de la barre, mode déplacement, nouvelle session).
 - **Onglet principal** : boutons vers chaque onglet, bouton **Mode déplacement**, case « Activer aussi avec le mode édition du jeu ».
 - **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
 
@@ -188,6 +192,7 @@ ElrhacForever/
 │   ├── Options.lua       catégorie d'options et sous-onglets
 │   ├── Global.lua        onglet "Global"
 │   ├── Interface.lua     onglet "Interface"
+│   ├── BarreXP.lua       onglet "Barre d'XP"
 │   └── Metiers.lua       onglet "Métiers"
 ├── Interface/
 │   └── BarreXP.lua       barre d'expérience
