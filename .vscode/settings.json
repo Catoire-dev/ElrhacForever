@@ -42,7 +42,8 @@
         "ShowUIPanel",
         "ScrollBoxConstants",
         "TooltipDataProcessor",
-        "NOT_BOUND"
+        "NOT_BOUND",
+        "SelectGossipOption"
     ],
     // Ne pas analyser les fichiers de config de l'éditeur
     "Lua.workspace.ignoreDir": [

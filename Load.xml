@@ -16,6 +16,7 @@
 
     <!-- Global -->
     <Script file="Global\Marchand.lua"/>
+    <Script file="Global\Dialogue.lua"/>
 
     <!-- Métiers (Prix.lua avant CoutCraft.lua) -->
     <Script file="Metiers\Prix.lua"/>

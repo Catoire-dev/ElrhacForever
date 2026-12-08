@@ -188,6 +188,30 @@ EF:RegisterOptionsPage("global", "Global", function(frame)
         EF:RefreshGlobalOptions()
     end)
 
+    -- Section : dialogue des PNJ
+    local dlgTitle = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    dlgTitle:SetPoint("TOPLEFT", countText, "BOTTOMLEFT", 0, -24)
+    dlgTitle:SetText("Dialogue des PNJ")
+
+    local single = CreateCheck(frame, "Prendre automatiquement le choix unique",
+        "En parlant à un PNJ qui ne propose qu'un seul choix (boutique, entraîneur, option de "
+            .. "dialogue, quête à prendre...), ce choix est fait directement. Les quêtes en cours pas "
+            .. "encore accomplies (point d'interrogation gris) ne comptent pas comme un choix. "
+            .. "Maj enfoncée en parlant au PNJ : rien d'automatique.",
+        function() return db.dialogue.choixUnique end,
+        function(v) db.dialogue.choixUnique = v end)
+    single:SetPoint("TOPLEFT", dlgTitle, "BOTTOMLEFT", -2, -6)
+    table.insert(checks, single)
+
+    local turnIn = CreateCheck(frame, "Rendre en priorité les quêtes accomplies",
+        "En parlant à un PNJ à qui une quête accomplie peut être rendue (point d'interrogation "
+            .. "jaune), elle est choisie directement, même s'il propose d'autres choix. "
+            .. "Maj enfoncée en parlant au PNJ : rien d'automatique.",
+        function() return db.dialogue.rendreQuetes end,
+        function(v) db.dialogue.rendreQuetes = v end)
+    turnIn:SetPoint("TOPLEFT", single, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, turnIn)
+
     local function RefreshMarks()
         local n = EF.Marchand:CountMarks()
         countText:SetText(("Objets marqués (ce personnage) : %d"):format(n))

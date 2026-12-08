@@ -16,6 +16,17 @@ Addon World of Warcraft personnel, multi-usage, fait à mes goûts et besoins po
 
 Chaque automatisation est désactivable dans les options (onglet Global).
 
+### Dialogue des PNJ (Global)
+
+En parlant à un PNJ (dialogue classique ou accueil d'un PNJ qui n'a que des quêtes) :
+
+- les quêtes en cours **pas encore accomplies** (point d'interrogation gris) ne comptent jamais comme un choix ;
+- **quête accomplie à rendre** : elle est choisie en priorité, même s'il y a d'autres choix (s'il y en a plusieurs, elles sont rendues l'une après l'autre) ;
+- sinon, **un seul choix** (boutique, entraîneur, option de dialogue, quête à prendre…) : il est choisi directement ;
+- sinon (plusieurs choix), le dialogue reste affiché normalement.
+
+**Maj** enfoncée en parlant au PNJ : rien d'automatique. Un même choix n'est jamais refait automatiquement dans les 3 secondes (pas de boucle si une option réaffiche le même dialogue). Les deux comportements (choix unique, quêtes à rendre) sont désactivables séparément dans les options (onglet Global).
+
 ### Coût / gain des crafts (Métiers)
 
 Dans la fenêtre des métiers (interface moderne `ProfessionsFrame`) :
@@ -74,7 +85,7 @@ Désactivable dans les options (les barres Blizzard reviennent).
 
 Accessibles dans **Options → AddOns → Elrhac Forever** :
 
-- **Global** : vente automatique de la camelote, réparation automatique, raccourci de marquage des objets à vendre (même fonctionnement que les raccourcis des options d'addons comme GatherMate2 : cliquer sur le bouton, puis appuyer sur la touche voulue, avec Alt/Ctrl/Maj si besoin ; Alt/Ctrl/Maj + clic gauche ou droit est aussi accepté ; Échap efface le raccourci, cliquer à nouveau annule), nombre d'objets marqués et bouton « Tout démarquer ». Le raccourci ne remplace pas l'action normale de la touche : un avertissement s'affiche si elle en a déjà une (y compris Alt + clic gauche avec Bagnon, qui fait clignoter les objets identiques si son option « Activer Résultat Éclair » est cochée).
+- **Global** : vente automatique de la camelote, réparation automatique, raccourci de marquage des objets à vendre (même fonctionnement que les raccourcis des options d'addons comme GatherMate2 : cliquer sur le bouton, puis appuyer sur la touche voulue, avec Alt/Ctrl/Maj si besoin ; Alt/Ctrl/Maj + clic gauche ou droit est aussi accepté ; Échap efface le raccourci, cliquer à nouveau annule), nombre d'objets marqués et bouton « Tout démarquer ». Le raccourci ne remplace pas l'action normale de la touche : un avertissement s'affiche si elle en a déjà une (y compris Alt + clic gauche avec Bagnon, qui fait clignoter les objets identiques si son option « Activer Résultat Éclair » est cochée). Section **Dialogue des PNJ** : choix unique automatique, quêtes accomplies rendues en priorité.
 - **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
 
 ## Commandes
@@ -83,6 +94,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 |---|---|
 | `/ef` ou `/elrhac` | Ouvre les options |
 | `/ef debug` ou `/efdebug` | Diagnostic de l'affichage coût / gain (fenêtre de texte copiable) |
+| `/ef debug pnj` | Affiche dans le chat les choix du dernier dialogue de PNJ, celui qui a été fait automatiquement ou la raison pour laquelle rien ne l'a été |
 | `/ef metiers` | Ouvre les options sur l'onglet Métiers |
 | `/ef debug metiers fenetre` | Diagnostic du redimensionnement de la fenêtre des métiers : 1er appel = démarre l'enregistrement, 2e appel = affiche le rapport (fenêtre copiable) |
 
@@ -114,7 +126,8 @@ ElrhacForever/
 │   ├── Global.lua        onglet "Global"
 │   └── Metiers.lua       onglet "Métiers"
 ├── Global/
-│   └── Marchand.lua      vente de la camelote et réparation chez les marchands
+│   ├── Marchand.lua      vente de la camelote et réparation chez les marchands
+│   └── Dialogue.lua      choix automatique dans le dialogue des PNJ
 └── Metiers/
     ├── Prix.lua          sources et formatage des prix
     ├── CoutCraft.lua     coût / gain dans la fenêtre des métiers

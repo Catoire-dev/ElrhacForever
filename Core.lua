@@ -19,6 +19,10 @@ EF.defaults = {
             raccourci = "ALT-BUTTON1",
             aVendre = {},           -- ["Perso-Royaume"] = { [itemID] = true } objets marqués
         },
+        dialogue = {
+            choixUnique = true,     -- dialogue de PNJ avec un seul choix : le prendre
+            rendreQuetes = true,    -- quête accomplie à rendre : la choisir en priorité
+        },
     },
     metiers = {
         coutCraft = {
@@ -98,6 +102,11 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
             EF.db.global.fenetres = nil
         end
 
+        -- Anciens réglages (ouverture directe boutique / entraîneur), remplacés
+        -- par EF.db.global.dialogue
+        EF.db.global.marchand.ouvrirBoutique = nil
+        EF.db.global.marchand.ouvrirEntraineur = nil
+
         EF:InitOptions()
     end
 end)
@@ -105,6 +114,7 @@ end)
 -- Commandes slash : /ef ou /elrhac -> ouvre les options
 --   /ef metiers                -> options, onglet Métiers
 --   /ef debug [metiers]        -> diagnostic de l'affichage coût / gain des crafts
+--   /ef debug pnj              -> choix du dernier dialogue de PNJ (boutique auto)
 --   /ef debug metiers fenetre  -> diagnostic du redimensionnement de la fenêtre
 --                                 des métiers (2 appels)
 SLASH_ELRHACFOREVER1 = "/ef"
@@ -115,6 +125,8 @@ SlashCmdList.ELRHACFOREVER = function(msg)
         msg = strtrim((msg or ""):lower())
         if msg:find("^debug%s+m[eé]+tiers%s+fen") and EF.Fenetres then
             EF.Fenetres:ToggleTrace()
+        elseif msg:find("^debug%s+pnj") and EF.Dialogue then
+            EF.Dialogue:Debug()
         elseif msg:find("^debug") then
             EF:RunDebug()
         elseif msg:find("^m[eé]+tiers") then
