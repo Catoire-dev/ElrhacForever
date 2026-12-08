@@ -23,6 +23,19 @@ EF.defaults = {
             choixUnique = true,     -- dialogue de PNJ avec un seul choix : le prendre
             rendreQuetes = true,    -- quête accomplie à rendre : la choisir en priorité
         },
+        butin = {
+            rapide = true,          -- butin auto : tout ramasser d'un coup (fast loot)
+            flux = true,            -- afficher les objets ramassés (loot feed)
+            fluxArgent = true,      -- ... et l'argent ramassé
+            fluxCamelote = false,   -- ... y compris la camelote (objets gris)
+            fluxDuree = 5,          -- secondes avant le fondu d'une ligne
+            fluxMax = 6,            -- nombre maximum de lignes
+        },
+    },
+    deplacement = {
+        grille = true,            -- mode déplacement : grille aimantée
+        suivreEditMode = true,    -- mode déplacement aussi pendant le mode édition du jeu
+        positions = {},           -- [clé] = { point, relPoint, x, y }
     },
     metiers = {
         coutCraft = {
@@ -107,12 +120,17 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
         EF.db.global.marchand.ouvrirBoutique = nil
         EF.db.global.marchand.ouvrirEntraineur = nil
 
+        -- Ancienne position de l'affichage du butin (remplacée par le mode
+        -- déplacement commun ; cadre de taille différente : position abandonnée)
+        EF.db.global.butin.fluxPos = nil
+
         EF:InitOptions()
     end
 end)
 
 -- Commandes slash : /ef ou /elrhac -> ouvre les options
 --   /ef metiers                -> options, onglet Métiers
+--   /ef deplacer (ou move)     -> mode déplacement des éléments de l'addon
 --   /ef debug [metiers]        -> diagnostic de l'affichage coût / gain des crafts
 --   /ef debug pnj              -> choix du dernier dialogue de PNJ (boutique auto)
 --   /ef debug metiers fenetre  -> diagnostic du redimensionnement de la fenêtre
@@ -129,6 +147,8 @@ SlashCmdList.ELRHACFOREVER = function(msg)
             EF.Dialogue:Debug()
         elseif msg:find("^debug") then
             EF:RunDebug()
+        elseif (msg:find("^d[eé]+placer") or msg:find("^move")) and EF.Deplacement then
+            EF.Deplacement:Toggle()
         elseif msg:find("^m[eé]+tiers") then
             EF:OpenOptions("metiers")
         else

@@ -109,6 +109,35 @@ function EF:BuildMainPanel(main)
 
         main.navButtons[key] = btn
     end
+
+    -- Mode déplacement (Deplacement.lua) : commun à tout l'addon
+    local rowsUsed = math.ceil(#self.optionsPages / NAV_COLUMNS)
+    local moveTitle = main:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    moveTitle:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0,
+        -16 - rowsUsed * (NAV_BUTTON_HEIGHT + NAV_BUTTON_SPACING) - 16)
+    moveTitle:SetText("Position des éléments")
+
+    local moveBtn = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
+    moveBtn:SetSize(NAV_BUTTON_WIDTH, NAV_BUTTON_HEIGHT)
+    moveBtn:SetPoint("TOPLEFT", moveTitle, "BOTTOMLEFT", 0, -8)
+    moveBtn:SetText("Mode déplacement")
+    moveBtn:SetScript("OnClick", function() EF.Deplacement:SetActive(true) end)
+
+    local moveHelp = main:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    moveHelp:SetPoint("LEFT", moveBtn, "RIGHT", 10, 0)
+    moveHelp:SetText("Aussi : /ef deplacer")
+
+    local follow = CreateFrame("CheckButton", nil, main, "UICheckButtonTemplate")
+    follow:SetSize(24, 24)
+    follow:SetPoint("TOPLEFT", moveBtn, "BOTTOMLEFT", -2, -6)
+    follow.label = follow:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    follow.label:SetPoint("LEFT", follow, "RIGHT", 2, 0)
+    follow.label:SetText("Activer aussi avec le mode édition du jeu")
+    follow:SetScript("OnClick", function(cb)
+        EF.db.deplacement.suivreEditMode = cb:GetChecked() and true or false
+    end)
+    main:HookScript("OnShow", function() follow:SetChecked(EF.db.deplacement.suivreEditMode) end)
+    follow:SetChecked(EF.db.deplacement.suivreEditMode)
 end
 
 -- Ouvre les options sur l'onglet principal, ou sur le sous-onglet `key` si fourni.

@@ -43,7 +43,17 @@
         "ScrollBoxConstants",
         "TooltipDataProcessor",
         "NOT_BOUND",
-        "SelectGossipOption"
+        "SelectGossipOption",
+        "LOOT_ITEM_SELF_MULTIPLE",
+        "LOOT_ITEM_SELF",
+        "LOOT_ITEM_PUSHED_SELF_MULTIPLE",
+        "LOOT_ITEM_PUSHED_SELF",
+        "GOLD_AMOUNT",
+        "SILVER_AMOUNT",
+        "COPPER_AMOUNT",
+        "issecretvalue",
+        "ElrhacForeverMoveToolbar",
+        "EditModeManagerFrame"
     ],
     // Ne pas analyser les fichiers de config de l'éditeur
     "Lua.workspace.ignoreDir": [

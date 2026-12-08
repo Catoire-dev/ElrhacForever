@@ -27,6 +27,25 @@ En parlant à un PNJ (dialogue classique ou accueil d'un PNJ qui n'a que des qu�
 
 **Maj** enfoncée en parlant au PNJ : rien d'automatique. Un même choix n'est jamais refait automatiquement dans les 3 secondes (pas de boucle si une option réaffiche le même dialogue). Les deux comportements (choix unique, quêtes à rendre) sont désactivables séparément dans les options (onglet Global).
 
+### Butin rapide (Global)
+
+Quand le **butin automatique** est actif (option du jeu, ou touche de butin automatique enfoncée — Maj par défaut), tout le butin est ramassé **d'un coup** dès l'ouverture, au lieu d'être pris objet par objet par le jeu (« fast loot », comme Leatrix Plus ou FasterLoot). Sans butin automatique, rien ne change. Désactivable dans les options (onglet Global).
+
+### Objets ramassés (Global)
+
+Inspiré de l'affichage du butin de **NaowhForever** : chaque objet ramassé (ou reçu : quête, artisanat…) apparaît sur une ligne à l'écran — icône, nom coloré selon la qualité, quantité, nombre possédé (sacs + banque) sur l'icône, valeur chez un marchand à droite. Un deuxième ramassage du même objet s'ajoute à la ligne existante. Une ligne pour l'argent ramassé (facultative). Chaque ligne disparaît en fondu après 5 secondes (6 lignes au plus, la plus récente en bas). Survoler une ligne affiche l'infobulle de l'objet.
+
+Options (onglet Global, section Butin) : activation, argent, camelote (cachée par défaut). La position se règle avec le **mode déplacement** (ci-dessous).
+
+### Mode déplacement
+
+Tous les éléments déplaçables de l'addon (pour l'instant : l'affichage des objets ramassés) se déplacent au même endroit, comme avec le mode édition du jeu :
+
+- chaque élément est recouvert d'un **cadre bleu** à son nom : **glisser** pour le déplacer, **clic droit** pour le remettre à sa position d'origine ;
+- une **barre d'outils** en haut de l'écran : **grille aimantée** (case à cocher ; les éléments s'alignent sur la grille), **Tout à l'origine**, **Terminer** (ou **Échap**).
+
+Pour l'activer : `/ef deplacer`, bouton **Mode déplacement** dans les options (onglet principal, ou section Butin de l'onglet Global), ou automatiquement en ouvrant le **mode édition du jeu** (désactivable dans l'onglet principal des options). Les positions sont communes à tous les personnages.
+
 ### Coût / gain des crafts (Métiers)
 
 Dans la fenêtre des métiers (interface moderne `ProfessionsFrame`) :
@@ -85,7 +104,8 @@ Désactivable dans les options (les barres Blizzard reviennent).
 
 Accessibles dans **Options → AddOns → Elrhac Forever** :
 
-- **Global** : vente automatique de la camelote, réparation automatique, raccourci de marquage des objets à vendre (même fonctionnement que les raccourcis des options d'addons comme GatherMate2 : cliquer sur le bouton, puis appuyer sur la touche voulue, avec Alt/Ctrl/Maj si besoin ; Alt/Ctrl/Maj + clic gauche ou droit est aussi accepté ; Échap efface le raccourci, cliquer à nouveau annule), nombre d'objets marqués et bouton « Tout démarquer ». Le raccourci ne remplace pas l'action normale de la touche : un avertissement s'affiche si elle en a déjà une (y compris Alt + clic gauche avec Bagnon, qui fait clignoter les objets identiques si son option « Activer Résultat Éclair » est cochée). Section **Dialogue des PNJ** : choix unique automatique, quêtes accomplies rendues en priorité.
+- **Global** : vente automatique de la camelote, réparation automatique, raccourci de marquage des objets à vendre (même fonctionnement que les raccourcis des options d'addons comme GatherMate2 : cliquer sur le bouton, puis appuyer sur la touche voulue, avec Alt/Ctrl/Maj si besoin ; Alt/Ctrl/Maj + clic gauche ou droit est aussi accepté ; Échap efface le raccourci, cliquer à nouveau annule), nombre d'objets marqués et bouton « Tout démarquer ». Le raccourci ne remplace pas l'action normale de la touche : un avertissement s'affiche si elle en a déjà une (y compris Alt + clic gauche avec Bagnon, qui fait clignoter les objets identiques si son option « Activer Résultat Éclair » est cochée). Section **Dialogue des PNJ** : choix unique automatique, quêtes accomplies rendues en priorité. Section **Butin** : butin rapide, affichage des objets ramassés (argent, camelote, mode déplacement).
+- **Onglet principal** : boutons vers chaque onglet, bouton **Mode déplacement**, case « Activer aussi avec le mode édition du jeu ».
 - **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
 
 ## Commandes
@@ -96,6 +116,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 | `/ef debug` ou `/efdebug` | Diagnostic de l'affichage coût / gain (fenêtre de texte copiable) |
 | `/ef debug pnj` | Affiche dans le chat les choix du dernier dialogue de PNJ, celui qui a été fait automatiquement ou la raison pour laquelle rien ne l'a été |
 | `/ef metiers` | Ouvre les options sur l'onglet Métiers |
+| `/ef deplacer` (ou `/ef move`) | Active / termine le mode déplacement |
 | `/ef debug metiers fenetre` | Diagnostic du redimensionnement de la fenêtre des métiers : 1er appel = démarre l'enregistrement, 2e appel = affiche le rapport (fenêtre copiable) |
 
 ## Installation
@@ -121,13 +142,16 @@ ElrhacForever/
 ├── Core.lua              namespace, SavedVariable, événements, commandes
 ├── CopyWindow.lua        fenêtre de texte copiable (diagnostic)
 ├── Fenetres.lua          redimensionnement des fenêtres (mécanisme commun)
+├── Deplacement.lua       mode déplacement des éléments (mécanisme commun)
 ├── Options/
 │   ├── Options.lua       catégorie d'options et sous-onglets
 │   ├── Global.lua        onglet "Global"
 │   └── Metiers.lua       onglet "Métiers"
 ├── Global/
 │   ├── Marchand.lua      vente de la camelote et réparation chez les marchands
-│   └── Dialogue.lua      choix automatique dans le dialogue des PNJ
+│   ├── Dialogue.lua      choix automatique dans le dialogue des PNJ
+│   ├── Butin.lua         butin rapide (fast loot)
+│   └── FluxButin.lua     affichage des objets ramassés
 └── Metiers/
     ├── Prix.lua          sources et formatage des prix
     ├── CoutCraft.lua     coût / gain dans la fenêtre des métiers

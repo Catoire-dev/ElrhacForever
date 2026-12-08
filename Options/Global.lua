@@ -212,6 +212,51 @@ EF:RegisterOptionsPage("global", "Global", function(frame)
     turnIn:SetPoint("TOPLEFT", single, "BOTTOMLEFT", 0, -2)
     table.insert(checks, turnIn)
 
+    -- Section : butin
+    local lootTitle = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    lootTitle:SetPoint("TOPLEFT", turnIn, "BOTTOMLEFT", 2, -16)
+    lootTitle:SetText("Butin")
+
+    local fastLoot = CreateCheck(frame, "Butin rapide",
+        "Quand le butin automatique est actif (option du jeu, ou touche de butin automatique "
+            .. "enfoncée), tout le butin est ramassé d'un coup dès l'ouverture, au lieu d'être pris "
+            .. "objet par objet. N'a aucun effet sur le butin ouvert sans butin automatique.",
+        function() return db.butin.rapide end,
+        function(v) db.butin.rapide = v end)
+    fastLoot:SetPoint("TOPLEFT", lootTitle, "BOTTOMLEFT", -2, -6)
+    table.insert(checks, fastLoot)
+
+    local feedCheck = CreateCheck(frame, "Afficher les objets ramassés",
+        "Une ligne par objet ramassé (icône, nom, quantité, nombre possédé, valeur marchande), "
+            .. "qui disparaît après quelques secondes. Survoler une ligne affiche l'infobulle de l'objet.",
+        function() return db.butin.flux end,
+        function(v)
+            db.butin.flux = v
+            EF.FluxButin:Apply()
+            EF:RefreshGlobalOptions()
+        end)
+    feedCheck:SetPoint("TOPLEFT", fastLoot, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, feedCheck)
+
+    local feedMoney = CreateCheck(frame, "Afficher aussi l'argent ramassé", nil,
+        function() return db.butin.fluxArgent end,
+        function(v) db.butin.fluxArgent = v end)
+    feedMoney:SetPoint("TOPLEFT", feedCheck, "BOTTOMLEFT", 20, -2)
+    table.insert(checks, feedMoney)
+
+    local feedJunk = CreateCheck(frame, "Afficher aussi la camelote (objets gris)", nil,
+        function() return db.butin.fluxCamelote end,
+        function(v) db.butin.fluxCamelote = v end)
+    feedJunk:SetPoint("TOPLEFT", feedMoney, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, feedJunk)
+
+    -- Position : mode déplacement commun à tout l'addon
+    local moveBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    moveBtn:SetSize(160, 22)
+    moveBtn:SetPoint("TOPLEFT", feedJunk, "BOTTOMLEFT", 2, -6)
+    moveBtn:SetText("Mode déplacement")
+    moveBtn:SetScript("OnClick", function() EF.Deplacement:SetActive(true) end)
+
     local function RefreshMarks()
         local n = EF.Marchand:CountMarks()
         countText:SetText(("Objets marqués (ce personnage) : %d"):format(n))
@@ -222,6 +267,10 @@ EF:RegisterOptionsPage("global", "Global", function(frame)
         for _, cb in ipairs(checks) do cb:Refresh() end
         RefreshBind()
         RefreshMarks()
+        local on = db.butin.flux and true or false
+        feedMoney:SetEnabled(on)
+        feedJunk:SetEnabled(on)
+        moveBtn:SetEnabled(on)
     end
 
     function EF:RefreshGlobalOptions()

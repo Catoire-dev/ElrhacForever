@@ -8,6 +8,7 @@
     <Script file="Core.lua"/>
     <Script file="CopyWindow.lua"/>
     <Script file="Fenetres.lua"/>
+    <Script file="Deplacement.lua"/>
 
     <!-- Options (Options.lua doit rester avant les onglets) -->
     <Script file="Options\Options.lua"/>
@@ -17,6 +18,8 @@
     <!-- Global -->
     <Script file="Global\Marchand.lua"/>
     <Script file="Global\Dialogue.lua"/>
+    <Script file="Global\Butin.lua"/>
+    <Script file="Global\FluxButin.lua"/>
 
     <!-- Métiers (Prix.lua avant CoutCraft.lua) -->
     <Script file="Metiers\Prix.lua"/>
