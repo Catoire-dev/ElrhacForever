@@ -31,6 +31,14 @@ EF.defaults = {
             fluxDuree = 5,          -- secondes avant le fondu d'une ligne
             fluxMax = 6,            -- nombre maximum de lignes
         },
+        courrier = {
+            rerolls = true,         -- bouton « Rerolls » sur la boîte aux lettres
+            persos = {},            -- ["Royaume-Faction"] = { [nom] = { class, level, money } | { autreCompte = true } }
+        },
+        icones = {
+            recherche = true,       -- zone de recherche dans le choix d'icône des macros
+            tags = {},              -- [fileID] = "mots-clés perso"
+        },
     },
     interface = {
         barreXP = {
@@ -165,6 +173,8 @@ end)
 --   /ef deplacer (ou move)     -> mode déplacement des éléments de l'addon
 --   /ef debug [metiers]        -> diagnostic de l'affichage coût / gain des crafts
 --   /ef debug pnj              -> choix du dernier dialogue de PNJ (boutique auto)
+--   /ef debug courrier         -> personnages enregistrés pour le bouton « Rerolls »
+--   /ef debug icones           -> recherche d'icônes des macros
 --   /ef debug metiers fenetre  -> diagnostic du redimensionnement de la fenêtre
 --                                 des métiers (2 appels)
 SLASH_ELRHACFOREVER1 = "/ef"
@@ -177,6 +187,10 @@ SlashCmdList.ELRHACFOREVER = function(msg)
             EF.Fenetres:ToggleTrace()
         elseif msg:find("^debug%s+pnj") and EF.Dialogue then
             EF.Dialogue:Debug()
+        elseif msg:find("^debug%s+courrier") and EF.Courrier then
+            EF.Courrier:Debug()
+        elseif msg:find("^debug%s+ic[oô]+nes?") and EF.Icones then
+            EF.Icones:Debug()
         elseif msg:find("^debug") then
             EF:RunDebug()
         elseif (msg:find("^d[eé]+placer") or msg:find("^move")) and EF.Deplacement then

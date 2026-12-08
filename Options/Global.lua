@@ -257,6 +257,42 @@ EF:RegisterOptionsPage("global", "Global", function(frame)
     moveBtn:SetText("Mode déplacement")
     moveBtn:SetScript("OnClick", function() EF.Deplacement:SetActive(true) end)
 
+    -- Section : courrier
+    local mailTitle = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    mailTitle:SetPoint("TOPLEFT", moveBtn, "BOTTOMLEFT", 0, -16)
+    mailTitle:SetText("Courrier")
+
+    local rerolls = CreateCheck(frame, "Bouton « Rerolls » sur la boîte aux lettres",
+        "À côté de l'onglet Envoyer de la boîte aux lettres : liste de tes autres personnages "
+            .. "de ce royaume et de cette faction (niveau et or). Cliquer sur un nom remplit le "
+            .. "destinataire. Un personnage apparaît après sa première connexion avec l'addon ; "
+            .. "ceux d'un autre compte s'ajoutent à la main depuis la liste.",
+        function() return db.courrier.rerolls end,
+        function(v)
+            db.courrier.rerolls = v
+            EF.Courrier:Apply()
+        end)
+    rerolls:SetPoint("TOPLEFT", mailTitle, "BOTTOMLEFT", -2, -6)
+    table.insert(checks, rerolls)
+
+    -- Section : macros
+    local macroTitle = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    macroTitle:SetPoint("TOPLEFT", rerolls, "BOTTOMLEFT", 2, -16)
+    macroTitle:SetText("Macros")
+
+    local iconSearch = CreateCheck(frame, "Recherche dans le choix d'icône",
+        "Ajoute un panneau à droite de la fenêtre de choix d'icône d'une macro. On peut y "
+            .. "chercher par nom de sort, par couleur (rouge, bleu, doré...) ou par forme / objet "
+            .. "(crâne, croix, épée, flamme...), en français ou en anglais, et filtrer par classe "
+            .. "ou par couleur. Il montre aussi les mots-clés de l'icône choisie et permet d'en ajouter.",
+        function() return db.icones.recherche end,
+        function(v)
+            db.icones.recherche = v
+            EF.Icones:Apply()
+        end)
+    iconSearch:SetPoint("TOPLEFT", macroTitle, "BOTTOMLEFT", -2, -6)
+    table.insert(checks, iconSearch)
+
     local function RefreshMarks()
         local n = EF.Marchand:CountMarks()
         countText:SetText(("Objets marqués (ce personnage) : %d"):format(n))

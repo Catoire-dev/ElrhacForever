@@ -37,6 +37,31 @@ Inspiré de l'affichage du butin de **NaowhForever** : chaque objet ramassé (ou
 
 Options (onglet Global, section Butin) : activation, argent, camelote (cachée par défaut). La position se règle avec le **mode déplacement** (ci-dessous).
 
+### Rerolls sur la boîte aux lettres (Global)
+
+Repris de **NaowhForever** : un bouton **Rerolls** à côté de l'onglet Envoyer de la boîte aux lettres ouvre la liste de tes autres personnages **du même royaume et de la même faction** (couleur de classe, niveau, or), avec l'or total du royaume en tête. **Cliquer sur un nom remplit le destinataire.** **Clic droit** : retirer le personnage de la liste (personnage supprimé ou transféré ; il revient à sa prochaine connexion). « Ajouter un personnage (autre compte)… » permet de saisir à la main un personnage d'un autre compte.
+
+Un personnage apparaît dans la liste après sa première connexion avec l'addon (niveau et or mis à jour à chaque connexion). Désactivable dans les options (onglet Global, section Courrier).
+
+### Recherche d'icônes des macros (Global)
+
+Dans la fenêtre de choix d'icône d'une macro (création ou « Modifier Nom/Icône »), un **panneau « Recherche d'icône »** s'ouvre à sa droite et filtre la grille (en plus du menu « Toutes les icônes » du jeu). La **zone de recherche** permet de chercher :
+
+- par **nom de sort** (en français) : « bouclier divin », « charge »… Les sorts du jeu sont analysés en arrière-plan à la première ouverture de la fenêtre (quelques secondes, progression affichée à côté de la zone) ;
+- par **couleur** dominante : rouge, orange, jaune (ou doré), vert, cyan, bleu, violet, rose, marron, noir, blanc, gris ;
+- par **forme ou objet** : crâne, croix, épée, flamme, bouclier, potion, étoile… en français ou en anglais (d'après le nom du fichier de l'icône).
+
+Plusieurs mots : l'icône doit correspondre à tous (« crâne vert »). Sous la zone, le nombre d'icônes trouvées.
+
+Filtres (cliquer à nouveau sur un filtre choisi le retire ; « Tout effacer » remet tout à zéro ; tout est remis à zéro à la fermeture de la fenêtre) :
+
+- **Classe** : icônes des sorts de la classe (sorts de base, de spécialisation, talents, talents JcJ ; d'après les tables de données du jeu), plus pour ton personnage celles de son grimoire et de ses talents, et les icônes dont le nom de fichier désigne la classe. Une icône utilisée par plusieurs classes apparaît pour chacune ;
+- **Couleur** : icônes où cette couleur domine.
+
+En bas du panneau, **l'icône choisie** et ses mots-clés connus (fichier, couleurs, classe, sorts) ; le bouton « Mots-clés perso… » permet de lui ajouter **tes propres mots-clés**. Désactivable dans les options (onglet Global, section Macros).
+
+Les noms de fichiers, les couleurs et les classes viennent de `Global/IconesData.lua`, généré hors du jeu par `Outils/generer_icones.py` (voir Développement). Le dictionnaire français → anglais est dans `Global/IconesDico.lua` (entrées à compléter librement).
+
 ### Barre d'expérience (Interface)
 
 Reprise de la barre d'XP de **NaowhForever**, à la place de celle de Blizzard (qui est rendue invisible sans décaler les barres d'action ; option pour la garder) :
@@ -116,7 +141,7 @@ Désactivable dans les options (les barres Blizzard reviennent).
 
 Accessibles dans **Options → AddOns → Elrhac Forever** :
 
-- **Global** : vente automatique de la camelote, réparation automatique, raccourci de marquage des objets à vendre (même fonctionnement que les raccourcis des options d'addons comme GatherMate2 : cliquer sur le bouton, puis appuyer sur la touche voulue, avec Alt/Ctrl/Maj si besoin ; Alt/Ctrl/Maj + clic gauche ou droit est aussi accepté ; Échap efface le raccourci, cliquer à nouveau annule), nombre d'objets marqués et bouton « Tout démarquer ». Le raccourci ne remplace pas l'action normale de la touche : un avertissement s'affiche si elle en a déjà une (y compris Alt + clic gauche avec Bagnon, qui fait clignoter les objets identiques si son option « Activer Résultat Éclair » est cochée). Section **Dialogue des PNJ** : choix unique automatique, quêtes accomplies rendues en priorité. Section **Butin** : butin rapide, affichage des objets ramassés (argent, camelote, mode déplacement).
+- **Global** : vente automatique de la camelote, réparation automatique, raccourci de marquage des objets à vendre (même fonctionnement que les raccourcis des options d'addons comme GatherMate2 : cliquer sur le bouton, puis appuyer sur la touche voulue, avec Alt/Ctrl/Maj si besoin ; Alt/Ctrl/Maj + clic gauche ou droit est aussi accepté ; Échap efface le raccourci, cliquer à nouveau annule), nombre d'objets marqués et bouton « Tout démarquer ». Le raccourci ne remplace pas l'action normale de la touche : un avertissement s'affiche si elle en a déjà une (y compris Alt + clic gauche avec Bagnon, qui fait clignoter les objets identiques si son option « Activer Résultat Éclair » est cochée). Section **Dialogue des PNJ** : choix unique automatique, quêtes accomplies rendues en priorité. Section **Butin** : butin rapide, affichage des objets ramassés (argent, camelote, mode déplacement). Section **Courrier** : bouton « Rerolls » de la boîte aux lettres. Section **Macros** : panneau de recherche dans le choix d'icône.
 - **Interface** : barre d'expérience (activation, affichage, effets, taille, textes sur et autour de la barre, mode déplacement, nouvelle session).
 - **Onglet principal** : boutons vers chaque onglet, bouton **Mode déplacement**, case « Activer aussi avec le mode édition du jeu ».
 - **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
@@ -127,9 +152,11 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 |---|---|
 | `/ef` ou `/elrhac` | Ouvre les options |
 | `/ef debug` ou `/efdebug` | Diagnostic de l'affichage coût / gain (fenêtre de texte copiable) |
-| `/ef debug pnj` | Affiche dans le chat les choix du dernier dialogue de PNJ, celui qui a été fait automatiquement ou la raison pour laquelle rien ne l'a été |
+| `/ef debug pnj` | Affiche (fenêtre de texte copiable) les choix du dernier dialogue de PNJ, celui qui a été fait automatiquement ou la raison pour laquelle rien ne l'a été |
+| `/ef debug courrier` | Affiche (fenêtre de texte copiable) le royaume, la faction et le nom retenus pour la liste des rerolls, et tous les personnages enregistrés |
 | `/ef metiers` | Ouvre les options sur l'onglet Métiers |
 | `/ef deplacer` (ou `/ef move`) | Active / termine le mode déplacement |
+| `/ef debug icones` | Diagnostic de la recherche d'icônes des macros (fenêtre copiable) : données chargées, analyse des sorts, structure de la fenêtre, premières icônes et leurs mots-clés |
 | `/ef debug metiers fenetre` | Diagnostic du redimensionnement de la fenêtre des métiers : 1er appel = démarre l'enregistrement, 2e appel = affiche le rapport (fenêtre copiable) |
 
 ## Installation
@@ -146,6 +173,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 - `ElrhacForever.toc` ne charge que `Load.xml`, qui liste tous les fichiers Lua dans leur ordre de chargement.
   - Modifier un `.lua` ou `Load.xml` : un `/reload` suffit.
   - Modifier le `.toc` : il faut relancer complètement le jeu.
+- Données des icônes (`Global/IconesData.lua`) : générées par `Outils/generer_icones.py` (Python 3 + Pillow) à partir de la liste communautaire des fichiers du jeu (https://github.com/wowdev/wow-listfile/releases, `community-listfile.csv`), des images d'icônes de Wowhead (couleurs dominantes) et de tables de données du jeu exportées par wago.tools (https://wago.tools/db2, classes des sorts : `SkillLineAbility`, `SpellMisc`, `SpecializationSpells`, `ChrSpecialization`, `PvpTalent` et tables des talents `Trait*`). Usage : `python Outils/generer_icones.py <community-listfile.csv> <dossier de cache> Global/IconesData.lua`. Le cache garde les couleurs calculées : une nouvelle exécution ne télécharge que les nouvelles icônes.
 - Configuration VS Code fournie (`.vscode/settings.json`) pour les extensions **Lua** (sumneko) et **WoW API** (Ketho).
 
 ```
@@ -167,7 +195,13 @@ ElrhacForever/
 │   ├── Marchand.lua      vente de la camelote et réparation chez les marchands
 │   ├── Dialogue.lua      choix automatique dans le dialogue des PNJ
 │   ├── Butin.lua         butin rapide (fast loot)
-│   └── FluxButin.lua     affichage des objets ramassés
+│   ├── FluxButin.lua     affichage des objets ramassés
+│   ├── Courrier.lua      bouton « Rerolls » de la boîte aux lettres
+│   ├── IconesData.lua    noms de fichiers et couleurs des icônes (généré)
+│   ├── IconesDico.lua    dictionnaire français -> anglais de la recherche d'icônes
+│   └── Icones.lua        recherche d'icônes des macros
+├── Outils/
+│   └── generer_icones.py génère Global/IconesData.lua (hors jeu)
 └── Metiers/
     ├── Prix.lua          sources et formatage des prix
     ├── CoutCraft.lua     coût / gain dans la fenêtre des métiers

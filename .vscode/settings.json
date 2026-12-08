@@ -62,7 +62,19 @@
         "MAX_PLAYER_LEVEL",
         "STANDARD_TEXT_FONT",
         "NUM_CHAT_WINDOWS",
-        "PixelUtil"
+        "PixelUtil",
+        "BACKPACK_CONTAINER",
+        "NUM_TOTAL_EQUIPPED_BAG_SLOTS",
+        "SendMailNameEditBox",
+        "SendMailSubjectEditBox",
+        "MailFrame",
+        "SendMailFrame",
+        "GetUnitName",
+        "ElrhacForeverRerollsPopup",
+        "MacroPopupFrame",
+        "ElrhacForeverIconSearch",
+        "LOCALIZED_CLASS_NAMES_MALE",
+        "LOCALIZED_CLASS_NAMES_MALE"
     ],
     // Ne pas analyser les fichiers de config de l'éditeur
     "Lua.workspace.ignoreDir": [

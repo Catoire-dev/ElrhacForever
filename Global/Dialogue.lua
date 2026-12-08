@@ -114,26 +114,29 @@ end
 
 -- Diagnostic : contenu du dernier dialogue (/ef debug pnj)
 function D:Debug()
+    local lines = {}
+    local function Add(text) lines[#lines + 1] = text end
     local info = self.last
     if not info then
-        EF:Print("Aucun dialogue de PNJ vu depuis le dernier /reload.")
-        return
-    end
-    EF:Print(("Dernier %s : %d quête(s) accomplie(s) à rendre, %d autre(s) choix, "
-        .. "%d quête(s) pas encore accomplie(s) ignorée(s).")
-        :format(info.source, #info.turnIns, #info.choices, info.pending))
-    for _, c in ipairs(info.turnIns) do
-        EF:Print(("  [à rendre] %s"):format(tostring(c.label)))
-    end
-    for _, c in ipairs(info.choices) do
-        EF:Print(("  [%s] %s%s"):format(c.kind, tostring(c.label),
-            c.icon and (" (icône " .. tostring(c.icon) .. ")") or ""))
-    end
-    if info.picked then
-        EF:Print(("Choisi automatiquement : %s (%s)"):format(tostring(info.picked.label), info.reason))
+        Add("Aucun dialogue de PNJ vu depuis le dernier /reload.")
     else
-        EF:Print("Rien de choisi : " .. tostring(info.reason))
+        Add(("Dernier %s : %d quête(s) accomplie(s) à rendre, %d autre(s) choix, "
+            .. "%d quête(s) pas encore accomplie(s) ignorée(s).")
+            :format(info.source, #info.turnIns, #info.choices, info.pending))
+        for _, c in ipairs(info.turnIns) do
+            Add(("  [à rendre] %s"):format(tostring(c.label)))
+        end
+        for _, c in ipairs(info.choices) do
+            Add(("  [%s] %s%s"):format(c.kind, tostring(c.label),
+                c.icon and (" (icône " .. tostring(c.icon) .. ")") or ""))
+        end
+        if info.picked then
+            Add(("Choisi automatiquement : %s (%s)"):format(tostring(info.picked.label), info.reason))
+        else
+            Add("Rien de choisi : " .. tostring(info.reason))
+        end
     end
+    EF:ShowCopyWindow("Diagnostic : dialogue des PNJ", table.concat(lines, "\n"))
 end
 
 local frame = CreateFrame("Frame")

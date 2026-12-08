@@ -21,6 +21,11 @@
     <Script file="Global\Dialogue.lua"/>
     <Script file="Global\Butin.lua"/>
     <Script file="Global\FluxButin.lua"/>
+    <Script file="Global\Courrier.lua"/>
+    <!-- Recherche d'icônes (données générées et dictionnaire avant le module) -->
+    <Script file="Global\IconesData.lua"/>
+    <Script file="Global\IconesDico.lua"/>
+    <Script file="Global\Icones.lua"/>
 
     <!-- Interface -->
     <Script file="Interface\BarreXP.lua"/>
