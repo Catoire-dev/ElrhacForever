@@ -1,6 +1,6 @@
 -- ElrhacForever - Global : automatisations à l'ouverture d'un marchand
 --   * vente automatique des objets camelote (qualité médiocre, grise) ;
---   * vente des objets marqués « à vendre au prochain marchand »
+--   * vente des objets marqués « à vendre au prochain marchand » (un exemplaire / une pile)
 --     (raccourci réglable sur l'objet des sacs survolé, Alt + clic gauche par défaut) ;
 --   * réparation automatique de l'équipement si le marchand le permet.
 -- Réglages : EF.db.global.marchand
@@ -11,7 +11,6 @@ local M = {}
 EF.Marchand = M
 
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-local GetItemCount = (C_Item and C_Item.GetItemCount) or GetItemCount
 local POOR = (Enum and Enum.ItemQuality and Enum.ItemQuality.Poor) or 0
 local NUM_BAGS = 4          -- sac à dos (0) + 4 sacs
 local SELL_INTERVAL = 0.2   -- secondes entre deux ventes (le serveur refuse les ventes trop rapides)
@@ -35,21 +34,48 @@ local function ItemLink(itemID)
 end
 
 ---------------------------------------------------------------------------
--- Objets marqués « à vendre » (par personnage, par itemID)
+-- Objets marqués « à vendre » : par personnage, par EXEMPLAIRE (objet ou pile)
+-- Clé = GUID de l'objet (C_Item.GetItemGUID) : il suit l'objet quand on le
+-- déplace ou qu'on trie les sacs ; les autres exemplaires du même objet ne
+-- sont pas concernés. Repli sans GUID : "sac:emplacement".
 ---------------------------------------------------------------------------
 
--- Table des marques du personnage : [itemID] = true (créée si create)
+-- Clé d'un emplacement de sac (ou nil s'il est vide)
+local function SlotKey(bag, slot)
+    if not bag or not slot or slot == 0 then return nil end
+    if not C_Container.GetContainerItemID(bag, slot) then return nil end
+    if ItemLocation and C_Item and C_Item.GetItemGUID then
+        local loc = ItemLocation:CreateFromBagAndSlot(bag, slot)
+        local ok, guid = pcall(C_Item.GetItemGUID, loc)
+        if ok and guid then return guid end
+    end
+    return bag .. ":" .. slot
+end
+M.SlotKey = SlotKey
+
+-- Table des marques du personnage : [clé] = itemID (créée si create)
 function M:Marks(create)
     local s = Settings()
     if not s then return nil end
     local char = CharKey()
-    if create and not s.aVendre[char] then s.aVendre[char] = {} end
-    return s.aVendre[char]
+    local marks = s.aVendre[char]
+    if marks then
+        -- Ancien format (clé = itemID, tous les exemplaires) : abandonné
+        for k in pairs(marks) do
+            if type(k) ~= "string" then marks[k] = nil end
+        end
+    end
+    if create and not marks then
+        marks = {}
+        s.aVendre[char] = marks
+    end
+    return marks
 end
 
-function M:IsMarked(itemID)
+function M:IsMarkedSlot(bag, slot)
     local marks = self:Marks()
-    return (marks and itemID and marks[itemID]) and true or false
+    local key = marks and SlotKey(bag, slot)
+    return (key and marks[key]) and true or false
 end
 
 function M:CountMarks()
@@ -70,22 +96,27 @@ function M:OnMarksChanged()
     self:RequestBagRefresh()
 end
 
-function M:ToggleMark(itemID)
-    local marks = self:Marks(true)
+function M:ToggleMarkSlot(bag, slot)
+    local key = SlotKey(bag, slot)
+    local marks = key and self:Marks(true)
     if not marks then return end
-    if marks[itemID] then
-        marks[itemID] = nil
-        EF:Print(ItemLink(itemID) .. " : |cffffd100n'est plus à vendre.|r")
+    local itemID = C_Container.GetContainerItemID(bag, slot)
+    local link = C_Container.GetContainerItemLink(bag, slot) or ItemLink(itemID)
+    if marks[key] then
+        marks[key] = nil
+        if not next(marks) then self:ClearMarks() end
+        EF:Print(link .. " : |cffffd100n'est plus à vendre.|r")
     else
+        local info = C_Container.GetContainerItemInfo(bag, slot)
         local sellPrice = select(11, GetItemInfo(itemID))
-        if sellPrice == 0 then
-            EF:Print(ItemLink(itemID) .. " : |cffff4040ne peut pas être vendu à un marchand.|r")
+        if (info and info.hasNoValue) or sellPrice == 0 then
+            EF:Print(link .. " : |cffff4040ne peut pas être vendu à un marchand.|r")
             return
         end
-        marks[itemID] = true
-        EF:Print(ItemLink(itemID) .. " : |cff40ff40sera vendu au prochain marchand.|r")
+        marks[key] = itemID
+        EF:Print(link .. " : |cff40ff40sera vendu au prochain marchand.|r")
     end
-    M:OnMarksChanged()
+    self:OnMarksChanged()
 end
 
 ---------------------------------------------------------------------------
@@ -127,8 +158,33 @@ function M:GetBind()
     return s.raccourci
 end
 
--- Objet des sacs sous la souris (itemID) ou nil
-local function HoveredBagItem()
+-- Sac et emplacement d'un bouton d'objet (Bagnon : GetBag ; Blizzard : GetBagID)
+local function ButtonBagSlot(button)
+    if not button or not button.GetID then return nil end
+    local bag
+    for _, method in ipairs({ "GetBag", "GetBagID" }) do
+        if not bag and type(button[method]) == "function" then
+            local ok, b = pcall(button[method], button)
+            if ok and type(b) == "number" then bag = b end
+        end
+    end
+    local slot = button:GetID()
+    if not bag or not slot or slot == 0 then return nil end
+    return bag, slot
+end
+
+-- Emplacement d'un objet des sacs d'après sa clé (GUID)
+local function FindSlotByKey(key)
+    for bag = 0, NUM_BAGS do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+            if SlotKey(bag, slot) == key then return bag, slot end
+        end
+    end
+    return nil
+end
+
+-- Objet des sacs sous la souris : sac, emplacement (ou nil)
+local function HoveredBagSlot()
     local focus
     if GetMouseFoci then
         focus = GetMouseFoci()[1]
@@ -136,19 +192,13 @@ local function HoveredBagItem()
         focus = GetMouseFocus()
     end
     if not focus then return nil end
-    -- Boutons des sacs Blizzard (et addons qui reprennent leur modèle)
-    if focus.GetBagID and focus.GetID then
-        local ok, bag = pcall(focus.GetBagID, focus)
-        if ok and bag then
-            local itemID = C_Container.GetContainerItemID(bag, focus:GetID())
-            if itemID then return itemID end
-        end
-    end
-    -- Repli (autres addons de sacs) : objet de l'infobulle de ce cadre, s'il est en sac
-    if GameTooltip:IsShown() and GameTooltip:GetOwner() == focus then
-        local _, link = GameTooltip:GetItem()
-        local itemID = link and tonumber(link:match("item:(%d+)"))
-        if itemID and (GetItemCount(itemID) or 0) > 0 then return itemID end
+    -- Boutons des sacs Blizzard et Bagnon
+    local bag, slot = ButtonBagSlot(focus)
+    if bag and C_Container.GetContainerItemID(bag, slot) then return bag, slot end
+    -- Repli (autres addons de sacs) : objet de l'infobulle de ce cadre, retrouvé par son GUID
+    if GameTooltip:IsShown() and GameTooltip:GetOwner() == focus and GameTooltip.GetTooltipData then
+        local data = GameTooltip:GetTooltipData()
+        if data and data.guid then return FindSlotByKey(data.guid) end
     end
     return nil
 end
@@ -157,8 +207,8 @@ local function OnBindPressed(key)
     if M.capturing then return end   -- choix du raccourci en cours dans les options
     local bind = M:GetBind()
     if bind == "" or M.WithModifiers(key) ~= bind then return end
-    local itemID = HoveredBagItem()
-    if itemID then M:ToggleMark(itemID) end
+    local bag, slot = HoveredBagSlot()
+    if bag then M:ToggleMarkSlot(bag, slot) end
 end
 
 -- Clics : événement global, n'empêche pas l'action normale du clic
@@ -178,14 +228,17 @@ keyFrame:SetScript("OnKeyDown", function(_, key)
     if not MODIFIER_KEYS[key] then OnBindPressed(key) end
 end)
 
--- Ligne dans l'infobulle des objets marqués
+-- Ligne dans l'infobulle des exemplaires marqués (GUID de l'infobulle, sinon
+-- emplacement du bouton qui l'affiche)
 local function AddTooltipLine(tooltip, data)
-    local itemID = data and data.id
-    if not itemID and tooltip.GetItem then
-        local _, link = tooltip:GetItem()
-        itemID = link and tonumber(link:match("item:(%d+)"))
+    local marks = M:Marks()
+    if not marks or not next(marks) then return end
+    local key = data and data.guid
+    if not key and tooltip.GetOwner then
+        local bag, slot = ButtonBagSlot(tooltip:GetOwner())
+        key = bag and SlotKey(bag, slot)
     end
-    if itemID and M:IsMarked(itemID) then
+    if key and marks[key] then
         tooltip:AddLine("Vente au prochain marchand", 1, 0.82, 0)
     end
 end
@@ -254,23 +307,10 @@ local function EachItemButton(frame, fn)
     end
 end
 
-local function ButtonItemID(button)
-    local bag
-    if button.GetBagID then
-        local ok, b = pcall(button.GetBagID, button)
-        if ok then bag = b end
-    elseif button:GetParent() then
-        bag = button:GetParent():GetID()
-    end
-    local slot = button:GetID()
-    if not bag or not slot or slot == 0 then return nil end
-    return C_Container.GetContainerItemID(bag, slot)
-end
-
 ---------------------------------------------------------------------------
 -- Bagnon (BagBrother) : ses boutons d'objet (_G.Bagnon.Item, classes à
 -- métatable) passent tous par Item:UpdateBorder (Update, UpdateLocked,
--- UpdateSearch), avec self.info.itemID à jour : on s'y accroche.
+-- UpdateSearch) : on s'y accroche (emplacement via button:GetBag() / GetID()).
 -- Boutons vus mémorisés (table faible) pour les rafraîchir quand une marque change.
 ---------------------------------------------------------------------------
 
@@ -279,8 +319,9 @@ local bagnonButtons = setmetatable({}, { __mode = "k" })
 local function UpdateBagnonButton(button)
     bagnonButtons[button] = true
     local cached = button.IsCached and button:IsCached()   -- sacs d'un autre perso / hors ligne
-    local itemID = not cached and button.info and button.info.itemID
-    SetButtonMark(button, itemID and M:IsMarked(itemID) or false)
+    local bag, slot
+    if not cached then bag, slot = ButtonBagSlot(button) end
+    SetButtonMark(button, bag and M:IsMarkedSlot(bag, slot) or false)
 end
 
 local function HookBagnon()
@@ -296,12 +337,11 @@ M.HookBagnon = HookBagnon
 
 function M:RefreshBagMarks()
     for button in pairs(bagnonButtons) do UpdateBagnonButton(button) end
-    local marks = self:Marks() or {}
     EachContainerFrame(function(frame)
         if not frame:IsShown() then return end
         EachItemButton(frame, function(button)
-            local itemID = ButtonItemID(button)
-            SetButtonMark(button, itemID and marks[itemID] or false)
+            local bag, slot = ButtonBagSlot(button)
+            SetButtonMark(button, bag and M:IsMarkedSlot(bag, slot) or false)
         end)
     end)
 end
@@ -341,7 +381,7 @@ end)
 -- Vente : camelote + objets marqués
 ---------------------------------------------------------------------------
 
--- Emplacements à vendre : { {bag, slot, valeur, itemID, marqué}, ... }
+-- Emplacements à vendre : { {bag, slot, valeur, clé si marqué}, ... }
 local function FindToSell(junk)
     local list = {}
     local marks = M:Marks() or {}
@@ -349,11 +389,12 @@ local function FindToSell(junk)
         for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
             local info = C_Container.GetContainerItemInfo(bag, slot)
             if info and not info.hasNoValue and not info.isLocked then
-                local marked = marks[info.itemID] and true or false
+                local key = SlotKey(bag, slot)
+                local marked = (key and marks[key]) and key or false
                 if marked or (junk and info.quality == POOR) then
                     local sellPrice = select(11, GetItemInfo(info.itemID)) or 0
                     if sellPrice > 0 then
-                        table.insert(list, { bag, slot, sellPrice * (info.stackCount or 1), info.itemID, marked })
+                        table.insert(list, { bag, slot, sellPrice * (info.stackCount or 1), marked })
                     end
                 end
             end
@@ -372,7 +413,7 @@ function M:Sell(junk)
     local total, count, nMarked = 0, #items, 0
     for _, it in ipairs(items) do
         total = total + it[3]
-        if it[5] then nMarked = nMarked + 1 end
+        if it[4] then nMarked = nMarked + 1 end
     end
 
     -- Vente une par une, espacée : tout envoyer d'un coup fait échouer une partie
@@ -390,12 +431,12 @@ function M:Sell(junk)
 
         local detail = nMarked > 0 and (" dont %d marqué%s"):format(nMarked, nMarked > 1 and "s" or "") or ""
         EF:Print(("Vendu : %d objet%s%s, %s"):format(count, count > 1 and "s" or "", detail, Money(total)))
-        -- Marques « au prochain marchand » : retirées une fois l'objet vendu
-        -- (gardées s'il en reste dans les sacs, ex. vente refusée)
+        -- Marques « au prochain marchand » : retirées une fois l'exemplaire vendu
+        -- (gardées s'il est encore dans les sacs, ex. vente refusée)
         local marks = M:Marks()
         if marks then
             for _, sold in ipairs(items) do
-                if sold[5] and (GetItemCount(sold[4]) or 0) == 0 then marks[sold[4]] = nil end
+                if sold[4] and not FindSlotByKey(sold[4]) then marks[sold[4]] = nil end
             end
             if not next(marks) then M:ClearMarks() end
             M:OnMarksChanged()
