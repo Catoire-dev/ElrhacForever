@@ -10,7 +10,16 @@ EF.version = C_AddOns and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
 
 -- Valeurs par défaut de la SavedVariable (une sous-table par onglet d'options)
 EF.defaults = {
-    global = {},
+    global = {
+        marchand = {
+            vendreCamelote = true,  -- vendre la camelote (objets gris) chez un marchand
+            reparer = true,         -- réparer l'équipement chez un marchand qui le permet
+            -- raccourci pour marquer l'objet survolé « à vendre au prochain marchand »
+            -- (format des raccourcis du jeu ; "" = aucun)
+            raccourci = "ALT-BUTTON1",
+            aVendre = {},           -- ["Perso-Royaume"] = { [itemID] = true } objets marqués
+        },
+    },
     metiers = {
         coutCraft = {
             enabled = true,   -- affichage coût / gain dans la fenêtre des métiers

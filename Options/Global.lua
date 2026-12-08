@@ -3,7 +3,207 @@
 
 local ADDON_NAME, EF = ...
 
+local function CreateCheck(parent, label, tooltip, get, set)
+    local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+    cb:SetSize(24, 24)
+    cb.label = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    cb.label:SetPoint("LEFT", cb, "RIGHT", 2, 0)
+    cb.label:SetText(label)
+    cb:SetScript("OnClick", function(self) set(self:GetChecked() and true or false) end)
+    if tooltip then
+        cb:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(label)
+            GameTooltip:AddLine(tooltip, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    cb.Refresh = function(self) self:SetChecked(get()) end
+    return cb
+end
+
 EF:RegisterOptionsPage("global", "Global", function(frame)
-    -- TODO : ajouter les options globales ici.
-    -- Ancrer les widgets sous frame.header.
+    local db = EF.db.global
+    local checks = {}
+
+    -- Section : marchands
+    local title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    title:SetPoint("TOPLEFT", frame.header, "BOTTOMLEFT", 0, -16)
+    title:SetText("Marchands")
+
+    local sell = CreateCheck(frame, "Vendre automatiquement la camelote",
+        "À l'ouverture d'un marchand, vend tous les objets de qualité médiocre (gris) "
+            .. "de tes sacs. Les objets marqués « à vendre » le sont même si cette case est décochée. "
+            .. "Le total est affiché dans le chat.",
+        function() return db.marchand.vendreCamelote end,
+        function(v) db.marchand.vendreCamelote = v end)
+    sell:SetPoint("TOPLEFT", title, "BOTTOMLEFT", -2, -6)
+    table.insert(checks, sell)
+
+    local repair = CreateCheck(frame, "Réparer automatiquement l'équipement",
+        "À l'ouverture d'un marchand qui sait réparer, répare tout l'équipement. "
+            .. "Si l'argent manque, nouvel essai après la vente de la camelote.",
+        function() return db.marchand.reparer end,
+        function(v) db.marchand.reparer = v end)
+    repair:SetPoint("TOPLEFT", sell, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, repair)
+
+    -- Raccourci de marquage : reproduit le widget « Keybinding » d'AceGUI
+    -- (options de GatherMate2 & co) : clic = attente d'une touche, la touche
+    -- (avec Alt/Ctrl/Maj) est liée, ÉCHAP efface, nouveau clic = annuler.
+    -- Différence voulue : Alt/Ctrl/Maj + clic gauche/droit est lié aussi.
+    local bindLabel = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    bindLabel:SetPoint("TOPLEFT", repair, "BOTTOMLEFT", 2, -12)
+    bindLabel:SetText("Marquer l'objet survolé « à vendre au prochain marchand »")
+
+    local bindBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    bindBtn:SetSize(200, 24)
+    bindBtn:SetPoint("TOPLEFT", bindLabel, "BOTTOMLEFT", 0, -6)
+    bindBtn:RegisterForClicks("AnyDown")
+    bindBtn:EnableKeyboard(false)
+    bindBtn:EnableMouseWheel(false)
+
+    local bindWarn = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    bindWarn:SetPoint("LEFT", bindBtn, "RIGHT", 10, 0)
+    bindWarn:SetJustifyH("LEFT")
+    bindWarn:SetTextColor(1, 0.5, 0.25)
+
+    -- Message pendant l'attente (comme AceGUI : cadre au-dessus du bouton)
+    local msgFrame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    msgFrame:SetHeight(30)
+    msgFrame:SetBackdrop({
+        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 16,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    msgFrame:SetBackdropColor(0, 0, 0)
+    msgFrame:SetFrameStrata("FULLSCREEN_DIALOG")
+    msgFrame:SetFrameLevel(1000)
+    msgFrame:SetToplevel(true)
+    local msg = msgFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    msg:SetPoint("TOPLEFT", 5, -5)
+    msg:SetText("Appuie sur une touche (ou Alt/Ctrl/Maj + clic) pour lier, ÉCHAP pour effacer "
+        .. "le raccourci ou clique à nouveau sur le bouton pour annuler.")
+    msgFrame:SetWidth(msg:GetStringWidth() + 10)
+    msgFrame:SetPoint("BOTTOM", bindBtn, "TOP")
+    msgFrame:Hide()
+
+    local function RefreshBind()
+        local bind = EF.Marchand:GetBind()
+        if bind == "" then
+            bindBtn:SetText(NOT_BOUND or "Non assigné")
+            bindBtn:SetNormalFontObject("GameFontNormal")
+        else
+            bindBtn:SetText(bind)
+            bindBtn:SetNormalFontObject("GameFontHighlight")
+        end
+        -- Le raccourci ne remplace pas l'action normale de la touche / du clic : prévenir
+        local warn = ""
+        local bagnon = _G.Bagnon
+        if bind == "ALT-BUTTON1" and type(bagnon) == "table" and bagnon.sets and bagnon.sets.flashFind then
+            warn = "Bagnon : Alt + clic gauche fait aussi clignoter\nles objets identiques (option Bagnon « Activer Résultat Éclair »)."
+        elseif bind == "SHIFT-BUTTON1" then
+            warn = "Sert aussi à lier un objet dans le chat\net à diviser une pile."
+        elseif bind ~= "" and not bind:find("BUTTON%d$") then
+            local action = GetBindingAction(bind)
+            if action and action ~= "" then
+                warn = "Garde aussi son action du jeu :\n" .. (GetBindingText(action, "BINDING_NAME_") or action)
+            end
+        end
+        bindWarn:SetText(warn)
+    end
+
+    local function StopWaiting()
+        bindBtn:EnableKeyboard(false)
+        bindBtn:EnableMouseWheel(false)
+        msgFrame:Hide()
+        bindBtn:UnlockHighlight()
+        EF.Marchand.capturing = nil
+    end
+
+    local function SetBind(key)
+        StopWaiting()
+        db.marchand.raccourci = key
+        RefreshBind()
+    end
+
+    local function OnKey(_, key)
+        if not EF.Marchand.capturing then return end
+        if key == "ESCAPE" then
+            SetBind("")
+        elseif not EF.Marchand.MODIFIER_KEYS[key] then
+            SetBind(EF.Marchand.WithModifiers(key))
+        end
+    end
+
+    bindBtn:SetScript("OnClick", function(_, button)
+        if button ~= "LeftButton" and button ~= "RightButton" then return end
+        if EF.Marchand.capturing then
+            -- Clic avec Alt/Ctrl/Maj = raccourci ; clic seul = annuler (comme AceGUI)
+            if IsAltKeyDown() or IsControlKeyDown() or IsShiftKeyDown() then
+                SetBind(EF.Marchand.WithModifiers(EF.Marchand.MOUSE_KEYS[button]))
+            else
+                StopWaiting()
+            end
+        else
+            bindBtn:EnableKeyboard(true)
+            bindBtn:EnableMouseWheel(true)
+            msgFrame:Show()
+            bindBtn:LockHighlight()
+            EF.Marchand.capturing = true
+        end
+    end)
+    bindBtn:SetScript("OnKeyDown", OnKey)
+    bindBtn:SetScript("OnMouseDown", function(self, button)
+        if button == "LeftButton" or button == "RightButton" then return end
+        OnKey(self, EF.Marchand.MOUSE_KEYS[button] or button)
+    end)
+    bindBtn:SetScript("OnMouseWheel", function(self, delta)
+        OnKey(self, delta >= 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN")
+    end)
+    bindBtn:SetScript("OnHide", StopWaiting)
+    bindBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Marquer l'objet survolé « à vendre au prochain marchand »")
+        GameTooltip:AddLine("Avec la souris sur un objet de tes sacs, ce raccourci le marque ou le "
+            .. "démarque. Au prochain marchand, tous les exemplaires de cet objet sont vendus, puis la "
+            .. "marque est retirée. Marques propres à chaque personnage ; visibles dans l'infobulle.",
+            1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    bindBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    -- Objets actuellement marqués (personnage connecté)
+    local countText = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    countText:SetPoint("TOPLEFT", bindBtn, "BOTTOMLEFT", 0, -14)
+
+    local clearBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    clearBtn:SetSize(140, 22)
+    clearBtn:SetPoint("LEFT", countText, "RIGHT", 10, 0)
+    clearBtn:SetText("Tout démarquer")
+    clearBtn:SetScript("OnClick", function()
+        EF.Marchand:ClearMarks()
+        EF:RefreshGlobalOptions()
+    end)
+
+    local function RefreshMarks()
+        local n = EF.Marchand:CountMarks()
+        countText:SetText(("Objets marqués (ce personnage) : %d"):format(n))
+        clearBtn:SetEnabled(n > 0)
+    end
+
+    local function Refresh()
+        for _, cb in ipairs(checks) do cb:Refresh() end
+        RefreshBind()
+        RefreshMarks()
+    end
+
+    function EF:RefreshGlobalOptions()
+        if frame:IsVisible() then Refresh() end
+    end
+
+    frame:HookScript("OnShow", Refresh)
+    Refresh()
 end)

@@ -6,6 +6,16 @@ Addon World of Warcraft personnel, multi-usage, fait à mes goûts et besoins po
 
 ## Fonctionnalités
 
+### Marchands (Global)
+
+À l'ouverture d'un PNJ marchand :
+
+- **Vente de la camelote** : tous les objets de qualité médiocre (gris) des sacs sont vendus ; le nombre d'objets et le total sont affichés dans le chat.
+- **Objets marqués « à vendre au prochain marchand »** : avec la souris sur un objet des sacs, le raccourci (**Alt + clic gauche** par défaut ; touche du clavier ou clic, réglable) le marque ou le démarque. Repères : dans les sacs (Blizzard ou **Bagnon**), l'icône de l'objet est voilée de rouge avec une pièce d'or dans le coin ; ligne « Vente au prochain marchand » dans l'infobulle ; message dans le chat. Au prochain marchand, tous les exemplaires de cet objet sont vendus (même si la vente de la camelote est désactivée), puis la marque est retirée. Marques propres à chaque personnage ; les objets invendables ne peuvent pas être marqués.
+- **Réparation** : si le marchand sait réparer, tout l'équipement est réparé (coût affiché dans le chat). Si l'argent manque, la réparation est retentée après la vente de la camelote.
+
+Chaque automatisation est désactivable dans les options (onglet Global).
+
 ### Coût / gain des crafts (Métiers)
 
 Dans la fenêtre des métiers (interface moderne `ProfessionsFrame`) :
@@ -64,7 +74,7 @@ Désactivable dans les options (les barres Blizzard reviennent).
 
 Accessibles dans **Options → AddOns → Elrhac Forever** :
 
-- **Global** : vide pour l'instant.
+- **Global** : vente automatique de la camelote, réparation automatique, raccourci de marquage des objets à vendre (même fonctionnement que les raccourcis des options d'addons comme GatherMate2 : cliquer sur le bouton, puis appuyer sur la touche voulue, avec Alt/Ctrl/Maj si besoin ; Alt/Ctrl/Maj + clic gauche ou droit est aussi accepté ; Échap efface le raccourci, cliquer à nouveau annule), nombre d'objets marqués et bouton « Tout démarquer ». Le raccourci ne remplace pas l'action normale de la touche : un avertissement s'affiche si elle en a déjà une (y compris Alt + clic gauche avec Bagnon, qui fait clignoter les objets identiques si son option « Activer Résultat Éclair » est cochée).
 - **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
 
 ## Commandes
@@ -103,6 +113,8 @@ ElrhacForever/
 │   ├── Options.lua       catégorie d'options et sous-onglets
 │   ├── Global.lua        onglet "Global"
 │   └── Metiers.lua       onglet "Métiers"
+├── Global/
+│   └── Marchand.lua      vente de la camelote et réparation chez les marchands
 └── Metiers/
     ├── Prix.lua          sources et formatage des prix
     ├── CoutCraft.lua     coût / gain dans la fenêtre des métiers

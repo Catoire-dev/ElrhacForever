@@ -40,7 +40,9 @@
         "ProfessionsFrame",
         "UISpecialFrames",
         "ShowUIPanel",
-        "ScrollBoxConstants"
+        "ScrollBoxConstants",
+        "TooltipDataProcessor",
+        "NOT_BOUND"
     ],
     // Ne pas analyser les fichiers de config de l'éditeur
     "Lua.workspace.ignoreDir": [
