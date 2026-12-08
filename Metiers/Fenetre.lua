@@ -166,6 +166,86 @@ local function RefreshList(page)
     end
 end
 
+-- Textures de largeur fixe des lignes (surlignage de la recette sélectionnée,
+-- survol...) : accrochées par un seul point, presque aussi larges que la
+-- ligne. Elles sont élargies de l'élargissement de la liste (largeur d'origine
+-- retenue à la première rencontre, avant toute modification).
+local ROW_TEXTURE_MIN_WIDTH = 150
+local rowTexturesSeen = 0
+local currentListDw = 0   -- élargissement de la liste appliqué par Layout
+
+local function FitRowTextures(row, listDw)
+    if not (row and row.GetRegions) then return end
+    for _, r in ipairs({ row:GetRegions() }) do
+        if r:GetObjectType() == "Texture" and r:GetNumPoints() == 1 then
+            if not r.efNativeW then
+                local w = r:GetWidth()
+                r.efNativeW = w >= ROW_TEXTURE_MIN_WIDTH and w or false
+                if r.efNativeW then rowTexturesSeen = rowTexturesSeen + 1 end
+            end
+            if r.efNativeW then r:SetWidth(r.efNativeW + listDw) end
+        end
+    end
+end
+
+-- Recette sélectionnée : Blizzard perd l'état « sélectionnée » des lignes
+-- quand la liste est reremplie (ScrollBox:Rebuild) : on le remet.
+local function SelectedRecipeID(page)
+    local form = page.SchematicForm
+    local info = form and form.GetRecipeInfo and form:GetRecipeInfo()
+    return info and info.recipeID
+end
+
+local function RowRecipeID(row)
+    local node = row.GetElementData and row:GetElementData()
+    local data = node and (node.GetData and node:GetData() or node.data)
+    local info = data and data.recipeInfo
+    return info and info.recipeID
+end
+
+-- Seulement juste après notre remplissage (à la réouverture de la fenêtre,
+-- SchematicForm renvoie encore l'ancienne recette) et seulement pour
+-- remettre le surlignage, jamais pour l'enlever
+local restoreUntil = 0
+local RESTORE_WINDOW = 0.5
+
+local function RestoreRowSelection(page, row)
+    if GetTime() > restoreUntil or not row.SelectedOverlay then return end
+    if row.SelectedOverlay:IsShown() then return end
+    local id = RowRecipeID(row)
+    if not id or id ~= SelectedRecipeID(page) then return end
+    if row.SetSelected then
+        row:SetSelected(true)
+    else
+        row.SelectedOverlay:Show()
+    end
+end
+
+local function FitAllRows(page)
+    local sb = page.RecipeList and page.RecipeList.ScrollBox
+    if not sb then return end
+    if sb.ForEachFrame then
+        sb:ForEachFrame(function(row) FitRowTextures(row, currentListDw) end)
+    elseif sb.GetFrames then
+        for _, row in ipairs(sb:GetFrames()) do FitRowTextures(row, currentListDw) end
+    end
+end
+
+-- Lignes créées ou réutilisées au défilement
+local rowsHooked = false
+local function HookRows(page)
+    local sb = page.RecipeList and page.RecipeList.ScrollBox
+    if rowsHooked or not sb then return end
+    rowsHooked = true
+    if ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
+        ScrollUtil.AddAcquiredFrameCallback(sb, function(_, row)
+            FitRowTextures(row, currentListDw)
+            -- Après l'initialisation de la ligne par Blizzard
+            C_Timer.After(0, function() pcall(RestoreRowSelection, page, row) end)
+        end, page, true)
+    end
+end
+
 -- Rafraîchit la liste si sa largeur a changé (au plus une fois par
 -- REFRESH_DELAY pendant un glissement)
 local function QueueListRefresh(page)
@@ -178,8 +258,14 @@ local function QueueListRefresh(page)
         refreshQueued = false
         lastListWidth = page.RecipeList:GetWidth()
         if page:IsVisible() then
+            restoreUntil = GetTime() + RESTORE_WINDOW
             local ok, err = pcall(RefreshList, page)
             if not ok then lastRefreshMethod = "erreur : " .. tostring(err) end
+            -- Sélection perdue par le remplissage : remise
+            local sb = page.RecipeList.ScrollBox
+            if sb and sb.ForEachFrame then
+                sb:ForEachFrame(function(row) pcall(RestoreRowSelection, page, row) end)
+            end
         end
     end)
 end
@@ -445,6 +531,10 @@ F:RegisterAdapter("ProfessionsFrame", {
         if not page then return end
         local listDw = math.min(ListDw(), dw)
         F.Grow(page.RecipeList, listDw, dh)
+        -- Surlignage de la sélection / du survol des lignes de la liste
+        currentListDw = listDw
+        pcall(HookRows, page)
+        pcall(FitAllRows, page)
         F.Grow(page.SchematicForm, dw - listDw, dh)
         QueueListRefresh(page)
         formExtra = dw - listDw
@@ -466,6 +556,37 @@ F:RegisterAdapter("ProfessionsFrame", {
         if not frame then return end
         table.insert(lines, "    élargissement de la liste : " .. ListDw())
         table.insert(lines, "    rafraîchissement de la liste : " .. lastRefreshMethod)
+        table.insert(lines, string.format("    textures des lignes élargies : %d (+%d, suivi du défilement : %s)",
+            rowTexturesSeen, currentListDw, tostring(rowsHooked)))
+        -- Détail des textures élargies des lignes visibles (5 lignes max)
+        local sb = frame.CraftingPage and frame.CraftingPage.RecipeList
+            and frame.CraftingPage.RecipeList.ScrollBox
+        local rows = {}
+        if sb and sb.ForEachFrame then
+            sb:ForEachFrame(function(row) table.insert(rows, row) end)
+        end
+        local shownRows = 0
+        for _, row in ipairs(rows) do
+            local texLines = {}
+            for _, r in ipairs({ row:GetRegions() }) do
+                if r.efNativeW then
+                    local p, rel, rp, x, y = r:GetPoint(1)
+                    table.insert(texLines, string.format(
+                        "        %s : %.0fx%.0f (origine %.0f), %s, alpha %.2f, %s->%s:%s(%.0f,%.0f), image %s, calque %s",
+                        KeyOf(row, r) or "(sans nom)", r:GetWidth(), r:GetHeight(), r.efNativeW,
+                        r:IsShown() and "affichée" or "cachée", r:GetAlpha(), tostring(p),
+                        RelName(rel), tostring(rp), x or 0, y or 0,
+                        tostring(r.GetAtlas and r:GetAtlas() or r:GetTexture()), tostring(r:GetDrawLayer())))
+                end
+            end
+            if #texLines > 0 and shownRows < 5 then
+                shownRows = shownRows + 1
+                local label = row.Label or row.Text
+                table.insert(lines, string.format("    ligne %.0fx%.0f \"%s\"", row:GetWidth(), row:GetHeight(),
+                    (tostring(label and label.GetText and label:GetText() or "?"):gsub("|", "!"))))
+                for _, l in ipairs(texLines) do table.insert(lines, l) end
+            end
+        end
         describe("ProfessionsFrame", frame)
         local page = frame.CraftingPage
         describe("CraftingPage", page)

@@ -41,6 +41,7 @@
         "UISpecialFrames",
         "ShowUIPanel",
         "ScrollBoxConstants",
+        "ScrollUtil",
         "TooltipDataProcessor",
         "NOT_BOUND",
         "SelectGossipOption",
@@ -77,7 +78,8 @@
         "MacroPopupFrame",
         "ElrhacForeverIconSearch",
         "LOCALIZED_CLASS_NAMES_MALE",
-        "LOCALIZED_CLASS_NAMES_MALE"
+        "LOCALIZED_CLASS_NAMES_MALE",
+        "ScrollUtil"
     ],
     // Ne pas analyser les fichiers de config de l'éditeur
     "Lua.workspace.ignoreDir": [
