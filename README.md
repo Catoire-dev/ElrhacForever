@@ -140,6 +140,18 @@ Les barres de progression Blizzard de la fenêtre des métiers (onglet Recettes 
 
 Désactivable dans les options (les barres Blizzard reviennent).
 
+### Chance de progresser (Métiers)
+
+Idée reprise de l'addon SkillUpForever :
+
+- **Liste des recettes** : à droite de chaque recette, le % de chance de gagner un point de compétence en la fabriquant, à la couleur de sa difficulté (orange, jaune, vert, gris). Affiché seulement s'il y a la place sans couper le nom.
+- **Détail de la recette** : sous le nom, une barre orange / jaune / vert / gris avec les seuils de la recette écrits dessous et un repère à ta compétence (« Vous : 31 »). Affichée seulement si le jeu laisse la place au-dessus des composants.
+- **Entraîneur de métier** : le même % en bas à droite de chaque recette proposée, à ta compétence actuelle (à côté de « Requiert : … »).
+
+Règle utilisée : 100 % sous le seuil jaune, 0 % à partir du gris (et au maximum du métier), entre les deux (gris − compétence) / (gris − jaune). La compétence compte les bonus (raciaux…). Les seuils viennent des données du jeu (`Metiers/SeuilsData.lua`, voir Développement) ; le seuil gris donné par le jeu le remplace s'il existe. Le bonus du talent « Working Overtime » n'est pas compté.
+
+Les trois affichages se désactivent séparément dans les options, et sont inactifs tant que **SkillUpForever** est chargé (il affiche déjà la même chose).
+
 ### Options
 
 Accessibles dans **Options → AddOns → Elrhac Forever** :
@@ -148,7 +160,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 - **Interface** : activation de la barre d'expérience (et bouton vers ses réglages).
 - **Barre d'XP** : tous les réglages de la barre d'expérience (activation, affichage, effets, taille, apparence et couleurs, textes sur et autour de la barre, mode déplacement, nouvelle session).
 - **Onglet principal** : boutons vers chaque onglet, bouton **Mode déplacement**, case « Activer aussi avec le mode édition du jeu ».
-- **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
+- **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, chance de progresser (liste, barre des seuils, entraîneur), liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
 
 ## Commandes
 
@@ -161,6 +173,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 | `/ef metiers` | Ouvre les options sur l'onglet Métiers |
 | `/ef deplacer` (ou `/ef move`) | Active / termine le mode déplacement |
 | `/ef debug icones` | Diagnostic de la recherche d'icônes des macros (fenêtre copiable) : données chargées, analyse des sorts, structure de la fenêtre, premières icônes et leurs mots-clés |
+| `/ef debug progression` | Diagnostic de la chance de progresser (fenêtre copiable) : compétence, seuils et chance de la recette affichée, état de la barre, recettes apprises du métier ouvert sans seuils |
 | `/ef debug metiers fenetre` | Diagnostic du redimensionnement de la fenêtre des métiers : 1er appel = démarre l'enregistrement, 2e appel = affiche le rapport (fenêtre copiable) |
 
 ## Installation
@@ -178,6 +191,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
   - Modifier un `.lua` ou `Load.xml` : un `/reload` suffit.
   - Modifier le `.toc` : il faut relancer complètement le jeu.
 - Données des icônes (`Global/IconesData.lua`) : générées par `Outils/generer_icones.py` (Python 3 + Pillow) à partir de la liste communautaire des fichiers du jeu (https://github.com/wowdev/wow-listfile/releases, `community-listfile.csv`), des images d'icônes de Wowhead (couleurs dominantes) et de tables de données du jeu exportées par wago.tools (https://wago.tools/db2, classes des sorts : `SkillLineAbility`, `SpellMisc`, `SpecializationSpells`, `ChrSpecialization`, `PvpTalent` et tables des talents `Trait*`). Usage : `python Outils/generer_icones.py <community-listfile.csv> <dossier de cache> Global/IconesData.lua`. Le cache garde les couleurs calculées : une nouvelle exécution ne télécharge que les nouvelles icônes.
+- Seuils de difficulté des recettes (`Metiers/SeuilsData.lua`) : générés par `Outils/generer_seuils.py` (Python 3, sans dépendance) à partir de la table `SkillLineAbility` de la version Forever exportée par wago.tools (`https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71309`). Usage : `python Outils/generer_seuils.py <SkillLineAbility.csv> Metiers/SeuilsData.lua`. À refaire après un patch du client.
 - Configuration VS Code fournie (`.vscode/settings.json`) pour les extensions **Lua** (sumneko) et **WoW API** (Ketho).
 
 ```
@@ -206,11 +220,15 @@ ElrhacForever/
 │   ├── IconesDico.lua    dictionnaire français -> anglais de la recherche d'icônes
 │   └── Icones.lua        recherche d'icônes des macros
 ├── Outils/
-│   └── generer_icones.py génère Global/IconesData.lua (hors jeu)
+│   ├── generer_icones.py génère Global/IconesData.lua (hors jeu)
+│   └── generer_seuils.py génère Metiers/SeuilsData.lua (hors jeu)
 └── Metiers/
     ├── Prix.lua          sources et formatage des prix
     ├── CoutCraft.lua     coût / gain dans la fenêtre des métiers
     ├── DerniereRecette.lua  rouvre la dernière recette consultée
     ├── Fenetre.lua       fenêtre des métiers redimensionnable
-    └── BarreRang.lua     barres de progression des métiers
+    ├── BarreRang.lua     barres de progression des métiers
+    ├── SeuilsData.lua    seuils de difficulté des recettes (généré)
+    ├── Progression.lua   chance de progresser (liste + barre des seuils)
+    └── Entraineur.lua    chance de progresser chez l'entraîneur de métier
 ```

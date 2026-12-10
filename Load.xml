@@ -37,4 +37,8 @@
     <Script file="Metiers\DerniereRecette.lua"/>
     <Script file="Metiers\Fenetre.lua"/>
     <Script file="Metiers\BarreRang.lua"/>
+    <!-- Chance de progresser (données des seuils avant le module) -->
+    <Script file="Metiers\SeuilsData.lua"/>
+    <Script file="Metiers\Progression.lua"/>
+    <Script file="Metiers\Entraineur.lua"/>
 </Ui>

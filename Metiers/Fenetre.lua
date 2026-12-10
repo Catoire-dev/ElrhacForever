@@ -203,22 +203,69 @@ local function RowRecipeID(row)
     return info and info.recipeID
 end
 
--- Seulement juste après notre remplissage (à la réouverture de la fenêtre,
--- SchematicForm renvoie encore l'ancienne recette) et seulement pour
--- remettre le surlignage, jamais pour l'enlever
+-- Recette choisie dans la liste, retenue par l'événement Blizzard
+-- « OnRecipeSelected » (oubliée à la fermeture). Source fiable à tout moment,
+-- contrairement à SchematicForm qui renvoie encore l'ancienne recette à la
+-- réouverture : avec elle, le surlignage est remis après CHAQUE remplissage
+-- de ligne, quel que soit le moment où le jeu (ou un autre addon) la remplit.
+-- Piège : une fois la sélection perdue par Blizzard (Rebuild), il ne sait
+-- plus quelle ligne désélectionner au choix suivant : la ligne dont on a remis
+-- le surlignage le gardait. On enlève donc aussi le surlignage des lignes qui
+-- ne sont pas la recette choisie (seulement quand celle-ci est connue).
+local listSelectedID
+local selectionEventSeen = false
+local selectionOwner = {}
+
+-- Repli (événement absent, ou liste cachée puis remontrée sans nouvelle
+-- sélection) : SchematicForm, seulement juste après notre remplissage, et
+-- seulement pour remettre le surlignage, jamais l'enlever.
 local restoreUntil = 0
 local RESTORE_WINDOW = 0.5
+local selectionRestores, selectionClears = 0, 0
+
+local function SetRowSelected(row, selected)
+    if row.SetSelected then
+        row:SetSelected(selected)
+    else
+        row.SelectedOverlay:SetShown(selected)
+    end
+end
 
 local function RestoreRowSelection(page, row)
-    if GetTime() > restoreUntil or not row.SelectedOverlay then return end
-    if row.SelectedOverlay:IsShown() then return end
+    if not row.SelectedOverlay then return end
     local id = RowRecipeID(row)
-    if not id or id ~= SelectedRecipeID(page) then return end
-    if row.SetSelected then
-        row:SetSelected(true)
-    else
-        row.SelectedOverlay:Show()
+    if not id then return end
+    local shown = row.SelectedOverlay:IsShown()
+    if listSelectedID then
+        if id == listSelectedID and not shown then
+            selectionRestores = selectionRestores + 1
+            SetRowSelected(row, true)
+        elseif id ~= listSelectedID and shown then
+            selectionClears = selectionClears + 1
+            SetRowSelected(row, false)
+        end
+        return
     end
+    if shown or GetTime() > restoreUntil or id ~= SelectedRecipeID(page) then return end
+    selectionRestores = selectionRestores + 1
+    SetRowSelected(row, true)
+end
+
+local function SyncAllRowSelections()
+    local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+    local sb = page and page.RecipeList and page.RecipeList.ScrollBox
+    if not (sb and sb.ForEachFrame) then return end
+    sb:ForEachFrame(function(row) pcall(RestoreRowSelection, page, row) end)
+end
+
+if EventRegistry and EventRegistry.RegisterCallback then
+    EventRegistry:RegisterCallback("ProfessionsRecipeListMixin.Event.OnRecipeSelected",
+        function(_, info)
+            selectionEventSeen = true
+            listSelectedID = info and info.recipeID
+            -- Après le traitement de la sélection par Blizzard
+            C_Timer.After(0, SyncAllRowSelections)
+        end, selectionOwner)
 end
 
 local function FitAllRows(page)
@@ -244,6 +291,13 @@ local function HookRows(page)
             C_Timer.After(0, function() pcall(RestoreRowSelection, page, row) end)
         end, page, true)
     end
+    -- Juste après chaque remplissage d'une ligne par Blizzard (Rebuild compris)
+    if ScrollUtil and ScrollUtil.AddInitializedFrameCallback then
+        ScrollUtil.AddInitializedFrameCallback(sb, function(_, row)
+            pcall(RestoreRowSelection, page, row)
+        end, page)
+    end
+    page.RecipeList:HookScript("OnHide", function() listSelectedID = nil end)
 end
 
 -- Rafraîchit la liste si sa largeur a changé (au plus une fois par
@@ -556,6 +610,8 @@ F:RegisterAdapter("ProfessionsFrame", {
         if not frame then return end
         table.insert(lines, "    élargissement de la liste : " .. ListDw())
         table.insert(lines, "    rafraîchissement de la liste : " .. lastRefreshMethod)
+        table.insert(lines, string.format("    sélection de la liste : recette %s (événement %s), surlignage remis %d fois, enlevé %d fois",
+        tostring(listSelectedID), selectionEventSeen and "reçu" or "jamais reçu", selectionRestores, selectionClears))
         table.insert(lines, string.format("    textures des lignes élargies : %d (+%d, suivi du défilement : %s)",
             rowTexturesSeen, currentListDw, tostring(rowsHooked)))
         -- Détail des textures élargies des lignes visibles (5 lignes max)

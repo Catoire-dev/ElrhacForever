@@ -112,8 +112,44 @@ EF:RegisterOptionsPage("metiers", "Métiers", function(frame)
     rankBar:SetPoint("TOPLEFT", resize, "BOTTOMLEFT", 0, -2)
     table.insert(checks, rankBar)
 
+    local chanceList = CreateCheck(frame, "Chance de progresser à côté de chaque recette",
+        "Affiche dans la liste des recettes le % de chance de gagner un point de compétence, "
+            .. "à la couleur de la difficulté (s'il y a la place sans couper le nom).\n"
+            .. "Inactif tant que SkillUpForever est chargé (il affiche déjà la même chose).",
+        function() return db.progression.liste end,
+        function(v)
+            db.progression.liste = v
+            if EF.Progression then EF.Progression:Refresh() end
+        end)
+    chanceList:SetPoint("TOPLEFT", rankBar, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, chanceList)
+
+    local chanceBar = CreateCheck(frame, "Barre des seuils de difficulté sous le nom de la recette",
+        "Barre orange / jaune / vert / gris avec les seuils de la recette et un repère à ta compétence "
+            .. "(seulement si le jeu laisse la place au-dessus des composants).\n"
+            .. "Inactif tant que SkillUpForever est chargé.",
+        function() return db.progression.barre end,
+        function(v)
+            db.progression.barre = v
+            if EF.Progression then EF.Progression:Refresh() end
+        end)
+    chanceBar:SetPoint("TOPLEFT", chanceList, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, chanceBar)
+
+    local chanceTrainer = CreateCheck(frame, "Chance de progresser chez l'entraîneur de métier",
+        "Affiche le % de chance de gagner un point de compétence à droite de chaque recette "
+            .. "proposée par l'entraîneur, à ta compétence actuelle.\n"
+            .. "Inactif tant que SkillUpForever est chargé.",
+        function() return db.progression.entraineur end,
+        function(v)
+            db.progression.entraineur = v
+            if EF.Entraineur then EF.Entraineur:Refresh() end
+        end)
+    chanceTrainer:SetPoint("TOPLEFT", chanceBar, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, chanceTrainer)
+
     local help = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    help:SetPoint("TOPLEFT", rankBar, "BOTTOMLEFT", 2, -8)
+    help:SetPoint("TOPLEFT", chanceTrainer, "BOTTOMLEFT", 2, -8)
     help:SetWidth(LIST_WIDTH)
     help:SetJustifyH("LEFT")
     help:SetText(

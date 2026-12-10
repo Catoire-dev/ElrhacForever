@@ -98,6 +98,11 @@ EF.defaults = {
         barreRang = {
             enabled = true,   -- notre barre de progression du métier à la place de celle de Blizzard
         },
+        progression = {
+            liste = true,     -- % de chance de progresser à côté de chaque recette
+            barre = true,     -- barre orange / jaune / vert / gris sous le nom de la recette
+            entraineur = true, -- % de chance dans la fenêtre de l'entraîneur de métier
+        },
         fenetre = {
             enabled = true,   -- poignée de redimensionnement de la fenêtre des métiers
             -- size  = { dw, dh } : agrandissement par rapport à la taille Blizzard
@@ -184,6 +189,7 @@ end)
 --   /ef debug pnj              -> choix du dernier dialogue de PNJ (boutique auto)
 --   /ef debug courrier         -> personnages enregistrés pour le bouton « Rerolls »
 --   /ef debug icones           -> recherche d'icônes des macros
+--   /ef debug progression      -> chance de progresser des recettes de métier
 --   /ef debug metiers fenetre  -> diagnostic du redimensionnement de la fenêtre
 --                                 des métiers (2 appels)
 SLASH_ELRHACFOREVER1 = "/ef"
@@ -200,6 +206,8 @@ SlashCmdList.ELRHACFOREVER = function(msg)
             EF.Courrier:Debug()
         elseif msg:find("^debug%s+ic[oô]+nes?") and EF.Icones then
             EF.Icones:Debug()
+        elseif msg:find("^debug%s+prog") and EF.Progression then
+            EF.Progression:Debug()
         elseif msg:find("^debug") then
             EF:RunDebug()
         elseif (msg:find("^d[eé]+placer") or msg:find("^move")) and EF.Deplacement then
