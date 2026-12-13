@@ -46,4 +46,7 @@
          (données des créatures avant le module) -->
     <Script file="Metiers\DepecageData.lua"/>
     <Script file="Metiers\Depecage.lua"/>
+    <!-- Recolte.lua utilise Comprehension.lua et les seuils de Depecage.lua -->
+    <Script file="Metiers\RecolteData.lua"/>
+    <Script file="Metiers\Recolte.lua"/>
 </Ui>

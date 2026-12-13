@@ -169,8 +169,30 @@ EF:RegisterOptionsPage("metiers", "Métiers", function(frame)
     skinning:SetPoint("TOPLEFT", comprehension, "BOTTOMLEFT", 0, -2)
     table.insert(checks, skinning)
 
+    local gathering = CreateCheck(frame, "Herbes et minerais : compétence requise et chance dans l'infobulle",
+        "Au survol d'une herbe ou d'un minerai, l'infobulle indique la compétence d'Herboristerie "
+            .. "ou de Minage requise, à la couleur de la difficulté (orange, jaune, vert, gris) avec ta "
+            .. "chance de gagner un point. En rouge : compétence insuffisante (ou métier non appris).",
+        function() return db.progression.recolte end,
+        function(v) db.progression.recolte = v end)
+    gathering:SetPoint("TOPLEFT", skinning, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, gathering)
+
+    local gatheringPlate = CreateCheck(frame, "Herbes et minerais : même texte au-dessus de l'objet le plus proche",
+        "Affiche la compétence requise et la chance sous le nom de l'herbe ou du minerai le plus proche "
+            .. "(la cible de la touche d'interaction du jeu, un objet à la fois).\n"
+            .. "Active l'interaction douce du jeu (réglages SoftTarget…) ; tes réglages d'origine sont remis "
+            .. "quand tu décoches. Inactif tant que le « Glimmer » de NaowhForever est actif.",
+        function() return db.progression.recolteTexte end,
+        function(v)
+            db.progression.recolteTexte = v
+            if EF.Recolte then EF.Recolte:RefreshPlate() end
+        end)
+    gatheringPlate:SetPoint("TOPLEFT", gathering, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, gatheringPlate)
+
     local help = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    help:SetPoint("TOPLEFT", skinning, "BOTTOMLEFT", 2, -8)
+    help:SetPoint("TOPLEFT", gatheringPlate, "BOTTOMLEFT", 2, -8)
     help:SetWidth(LIST_WIDTH)
     help:SetJustifyH("LEFT")
     help:SetText(

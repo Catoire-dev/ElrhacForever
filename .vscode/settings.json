@@ -90,7 +90,8 @@
         "ClassTrainerFrame_InitServiceButton",
         "ITEM_MIN_SKILL",
         "SKILL_RANK_UP",
-        "UNIT_SKINNABLE_LEATHER"
+        "UNIT_SKINNABLE_LEATHER",
+        "WorldFrame"
     ],
     // Ne pas analyser les fichiers de config de l'éditeur
     "Lua.workspace.ignoreDir": [

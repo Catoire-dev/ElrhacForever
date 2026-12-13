@@ -95,6 +95,7 @@ EF.defaults = {
             enabled = true,   -- rouvrir la dernière recette consultée
             recipes = {},     -- ["Perso-Royaume"] = { [professionID] = recipeID }
         },
+        recolteCVars = {},    -- valeurs d'origine des CVars de cible douce (remises si option coupée)
         comprehensionNiveaux = {},  -- ["Perso-Royaume"] = { rang, date } Compréhension (mage), lu dans le chat
         barreRang = {
             enabled = true,   -- notre barre de progression du métier à la place de celle de Blizzard
@@ -105,6 +106,8 @@ EF.defaults = {
             entraineur = true, -- % de chance dans la fenêtre de l'entraîneur de métier
             comprehension = true, -- couleur + % dans l'infobulle des parchemins (Compréhension, mage)
             depecage = true,  -- dépeçable / compétence requise / % dans l'infobulle des PNJ
+            recolte = true,   -- compétence requise / % dans l'infobulle des herbes et minerais
+            recolteTexte = true, -- même texte au-dessus de l'herbe / du minerai le plus proche (cible douce)
         },
         fenetre = {
             enabled = true,   -- poignée de redimensionnement de la fenêtre des métiers
@@ -195,6 +198,7 @@ end)
 --   /ef debug progression      -> chance de progresser des recettes de métier
 --   /ef debug comprehension    -> compétence Compréhension (parchemins de mage)
 --   /ef debug depecage         -> dépeçage du PNJ ciblé
+--   /ef debug recolte          -> herbes et minerais (dernière infobulle)
 --   /ef debug metiers fenetre  -> diagnostic du redimensionnement de la fenêtre
 --                                 des métiers (2 appels)
 SLASH_ELRHACFOREVER1 = "/ef"
@@ -213,6 +217,8 @@ SlashCmdList.ELRHACFOREVER = function(msg)
             EF.Icones:Debug()
         elseif msg:find("^debug%s+d[eé]+pe") and EF.Depecage then
             EF.Depecage:Debug()
+        elseif msg:find("^debug%s+r[eé]+colte") and EF.Recolte then
+            EF.Recolte:Debug()
         elseif msg:find("^debug%s+compr") and EF.Comprehension then
             EF.Comprehension:Debug()
         elseif msg:find("^debug%s+prog") and EF.Progression then
