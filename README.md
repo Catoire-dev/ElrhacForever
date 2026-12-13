@@ -160,7 +160,19 @@ Dans l'infobulle d'un parchemin de mage, la ligne « Compréhension (15) requis 
 - **orange / jaune / vert** : gain possible (100 % en orange, puis de moins en moins) ;
 - **gris** : plus aucun gain.
 
-Seuils (compétence requise → jaune / gris) : 1 → 15 / 30, 15 → 50 / 75, 50 → 100 / 200, 175 → 250 / 300 (données du jeu, sorts « Comprehend Scroll » ; le vert est au milieu du jaune et du gris). Même règle de chance que pour les métiers. Ta compétence est lue comme sur la page « Compétences » du personnage ; à défaut, dans le message du chat « Votre compétence en Compréhension augmente jusqu'à N » (mémorisé par personnage, bonus temporaires non comptés). Désactivable dans les options (onglet Métiers) ; indépendant de SkillUpForever.
+Seuils (compétence requise → jaune / gris) : 1 → 15 / 30, 15 → 50 / 75, 50 → 100 / 200, 175 → 250 / 300 (données du jeu, sorts « Comprehend Scroll » ; le vert est au milieu du jaune et du gris). Même règle de chance que pour les métiers. Ta compétence est lue comme sur la page « Compétences » du personnage ; à défaut, dans le message du chat « Votre compétence en Compréhension augmente jusqu'à N » (mémorisé par personnage, bonus temporaires non comptés).
+
+### Dépeçage dans l'infobulle des PNJ (Métiers)
+
+Avant de tuer une bête, son infobulle indique si elle est dépeçable et la compétence de Dépeçage requise :
+
+- « Dépeçable : Dépeçage 185 - 60 % » : à la couleur de la difficulté (orange, jaune, vert, gris) avec ta chance de gagner un point ;
+- « Dépeçable : Dépeçage 185 requis (vous : 150) » en **rouge** : compétence insuffisante ;
+- « Non dépeçable » en gris : bête ou draconien qu'on ne peut pas dépecer (araignées…) ;
+- le jeu ne dit qu'après la mort si un corps est dépeçable : l'addon s'appuie sur une liste des créatures dépeçables tirée de la base communautaire cMaNGOS (Classic). Pour une créature absente de la liste (nouveauté Forever), il devine d'après le type : « Probablement dépeçable » pour une bête, « Peut-être dépeçable » pour un draconien, rien pour les autres ;
+- sur un cadavre, la ligne « Dépeçable » du jeu est remplacée par la nôtre (pas de doublon) ; un cadavre sans cette ligne (pas dépeçable ou déjà dépecé) n'affiche rien.
+
+Compétence requise selon le niveau du PNJ : 1 jusqu'au niveau 10, (niveau − 10) × 10 du niveau 11 au 20, niveau × 5 au-delà. Couleurs : orange jusqu'à requis + 25, jaune jusqu'à + 50, vert jusqu'à + 100, puis gris (règle Classic, non vérifiée sur Forever). Désactivable dans les options (onglet Métiers). Désactivable dans les options (onglet Métiers) ; indépendant de SkillUpForever.
 
 ### Options
 
@@ -170,7 +182,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 - **Interface** : activation de la barre d'expérience (et bouton vers ses réglages).
 - **Barre d'XP** : tous les réglages de la barre d'expérience (activation, affichage, effets, taille, apparence et couleurs, textes sur et autour de la barre, mode déplacement, nouvelle session).
 - **Onglet principal** : boutons vers chaque onglet, bouton **Mode déplacement**, case « Activer aussi avec le mode édition du jeu ».
-- **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, chance de progresser (liste, barre des seuils, entraîneur), Compréhension des mages (infobulle des parchemins), liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
+- **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, chance de progresser (liste, barre des seuils, entraîneur), Compréhension des mages (infobulle des parchemins), dépeçage (infobulle des PNJ), liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
 
 ## Commandes
 
@@ -185,6 +197,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 | `/ef debug icones` | Diagnostic de la recherche d'icônes des macros (fenêtre copiable) : données chargées, analyse des sorts, structure de la fenêtre, premières icônes et leurs mots-clés |
 | `/ef debug progression` | Diagnostic de la chance de progresser (fenêtre copiable) : compétence, seuils et chance de la recette affichée, état de la barre, recettes apprises du métier ouvert sans seuils |
 | `/ef debug comprehension` | Diagnostic de la Compréhension des mages (fenêtre copiable) : compétence lue et sa source, seuils et chance par palier de parchemin, dernière infobulle traitée, niveaux mémorisés, fonctions « skill » du jeu et textes affichés contenant « Compréhension » |
+| `/ef debug depecage` | Diagnostic du dépeçage (fenêtre copiable) : compétence lue et sa source, compétence requise par niveau, calcul pour le PNJ ciblé |
 | `/ef debug metiers fenetre` | Diagnostic du redimensionnement de la fenêtre des métiers : 1er appel = démarre l'enregistrement, 2e appel = affiche le rapport (fenêtre copiable) |
 
 ## Installation
@@ -203,6 +216,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
   - Modifier le `.toc` : il faut relancer complètement le jeu.
 - Données des icônes (`Global/IconesData.lua`) : générées par `Outils/generer_icones.py` (Python 3 + Pillow) à partir de la liste communautaire des fichiers du jeu (https://github.com/wowdev/wow-listfile/releases, `community-listfile.csv`), des images d'icônes de Wowhead (couleurs dominantes) et de tables de données du jeu exportées par wago.tools (https://wago.tools/db2, classes des sorts : `SkillLineAbility`, `SpellMisc`, `SpecializationSpells`, `ChrSpecialization`, `PvpTalent` et tables des talents `Trait*`). Usage : `python Outils/generer_icones.py <community-listfile.csv> <dossier de cache> Global/IconesData.lua`. Le cache garde les couleurs calculées : une nouvelle exécution ne télécharge que les nouvelles icônes.
 - Seuils de difficulté des recettes (`Metiers/SeuilsData.lua`) : générés par `Outils/generer_seuils.py` (Python 3, sans dépendance) à partir de la table `SkillLineAbility` de la version Forever exportée par wago.tools (`https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71309`). Usage : `python Outils/generer_seuils.py <SkillLineAbility.csv> Metiers/SeuilsData.lua`. À refaire après un patch du client.
+- Créatures dépeçables (`Metiers/DepecageData.lua`) : générées par `Outils/generer_depecage.py` (Python 3, sans dépendance) à partir du dump SQL de la base communautaire cMaNGOS classic-db (https://github.com/cmangos/classic-db, `Full_DB/ClassicDB_1_12_1_z2815.sql.gz`, table `creature_template` : `SkinningLootId`, `CreatureTypeFlags`). Usage : `python Outils/generer_depecage.py <ClassicDB.sql.gz> Metiers/DepecageData.lua`.
 - Configuration VS Code fournie (`.vscode/settings.json`) pour les extensions **Lua** (sumneko) et **WoW API** (Ketho).
 
 ```
@@ -232,7 +246,8 @@ ElrhacForever/
 │   └── Icones.lua        recherche d'icônes des macros
 ├── Outils/
 │   ├── generer_icones.py génère Global/IconesData.lua (hors jeu)
-│   └── generer_seuils.py génère Metiers/SeuilsData.lua (hors jeu)
+│   ├── generer_seuils.py génère Metiers/SeuilsData.lua (hors jeu)
+│   └── generer_depecage.py génère Metiers/DepecageData.lua (hors jeu)
 └── Metiers/
     ├── Prix.lua          sources et formatage des prix
     ├── CoutCraft.lua     coût / gain dans la fenêtre des métiers
@@ -242,5 +257,7 @@ ElrhacForever/
     ├── SeuilsData.lua    seuils de difficulté des recettes (généré)
     ├── Progression.lua   chance de progresser (liste + barre des seuils)
     ├── Entraineur.lua    chance de progresser chez l'entraîneur de métier
-    └── Comprehension.lua Compréhension des mages : infobulle des parchemins
+    ├── Comprehension.lua Compréhension des mages : infobulle des parchemins
+    ├── DepecageData.lua  créatures dépeçables ou non (généré)
+    └── Depecage.lua      dépeçage : infobulle des PNJ
 ```

@@ -42,4 +42,8 @@
     <Script file="Metiers\Progression.lua"/>
     <Script file="Metiers\Entraineur.lua"/>
     <Script file="Metiers\Comprehension.lua"/>
+    <!-- Depecage.lua utilise la lecture de compétence de Comprehension.lua
+         (données des créatures avant le module) -->
+    <Script file="Metiers\DepecageData.lua"/>
+    <Script file="Metiers\Depecage.lua"/>
 </Ui>

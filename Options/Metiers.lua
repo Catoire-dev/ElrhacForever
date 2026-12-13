@@ -157,8 +157,20 @@ EF:RegisterOptionsPage("metiers", "Métiers", function(frame)
     comprehension:SetPoint("TOPLEFT", chanceTrainer, "BOTTOMLEFT", 0, -2)
     table.insert(checks, comprehension)
 
+    local skinning = CreateCheck(frame, "Dépeçage : dépeçable, compétence requise et chance dans l'infobulle des PNJ",
+        "Avant de le tuer, l'infobulle d'une bête indique la compétence de Dépeçage requise "
+            .. "(selon son niveau) et, à la couleur de la difficulté, ta chance de gagner un point. "
+            .. "En rouge : compétence insuffisante, avec ton niveau actuel. "
+            .. "« Non dépeçable » pour les bêtes qu'on ne peut pas dépecer (araignées…), "
+            .. "d'après une liste tirée de la base communautaire cMaNGOS ; créature absente de la liste : "
+            .. "deviné par le type (« probablement » / « peut-être »).",
+        function() return db.progression.depecage end,
+        function(v) db.progression.depecage = v end)
+    skinning:SetPoint("TOPLEFT", comprehension, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, skinning)
+
     local help = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    help:SetPoint("TOPLEFT", comprehension, "BOTTOMLEFT", 2, -8)
+    help:SetPoint("TOPLEFT", skinning, "BOTTOMLEFT", 2, -8)
     help:SetWidth(LIST_WIDTH)
     help:SetJustifyH("LEFT")
     help:SetText(

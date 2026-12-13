@@ -89,7 +89,8 @@
         "ClassTrainerFrame_Update",
         "ClassTrainerFrame_InitServiceButton",
         "ITEM_MIN_SKILL",
-        "SKILL_RANK_UP"
+        "SKILL_RANK_UP",
+        "UNIT_SKINNABLE_LEATHER"
     ],
     // Ne pas analyser les fichiers de config de l'éditeur
     "Lua.workspace.ignoreDir": [

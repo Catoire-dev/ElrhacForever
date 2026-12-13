@@ -141,12 +141,13 @@ local function Dump(...)
     return table.concat(parts, ", ")
 end
 
-local function LiveSkill()
+local function LiveSkill(skillLine, isName)
+    skillLine, isName = skillLine or SKILL_LINE, isName or IsSkillName
     -- 0. Page « Compétences » du personnage (C_SkillInfo, propre à ce client)
     local SI = C_SkillInfo
     if SI and SI.GetSkillLineInfoByID then
         local ok, name, rank, modifier, maxRank = pcall(function()
-            return ReadSkillInfo(SI.GetSkillLineInfoByID(SKILL_LINE))
+            return ReadSkillInfo(SI.GetSkillLineInfoByID(skillLine))
         end)
         if ok and rank then return "C_SkillInfo.GetSkillLineInfoByID", rank, modifier, maxRank end
     end
@@ -156,7 +157,7 @@ local function LiveSkill()
             local ok, name, rank, modifier, maxRank = pcall(function()
                 return ReadSkillInfo(SI.GetSkillLineInfo(i))
             end)
-            if ok and rank and type(name) == "string" and IsSkillName(name) then
+            if ok and rank and type(name) == "string" and isName(name) then
                 return "C_SkillInfo.GetSkillLineInfo", rank, modifier, maxRank
             end
         end
@@ -168,7 +169,7 @@ local function LiveSkill()
             local index = list[i]
             if index then
                 local _, _, rank, maxRank, _, _, line, modifier = GetProfessionInfo(index)
-                if line == SKILL_LINE and rank then
+                if line == skillLine and rank then
                     return "GetProfessionInfo", rank, modifier, maxRank
                 end
             end
@@ -177,7 +178,7 @@ local function LiveSkill()
     -- 2. Infos du métier par ligne de compétence
     local f = C_TradeSkillUI and C_TradeSkillUI.GetProfessionInfoBySkillLineID
     if f then
-        local ok, info = pcall(f, SKILL_LINE)
+        local ok, info = pcall(f, skillLine)
         if ok and info and info.skillLevel and (info.skillLevel > 0 or (info.maxSkillLevel or 0) > 0) then
             return "GetProfessionInfoBySkillLineID", info.skillLevel, info.skillModifier, info.maxSkillLevel
         end
@@ -186,12 +187,16 @@ local function LiveSkill()
     if GetNumSkillLines and GetSkillLineInfo then
         for i = 1, GetNumSkillLines() do
             local name, header, _, rank, _, modifier, maxRank = GetSkillLineInfo(i)
-            if not header and name and IsSkillName(name) and rank then
+            if not header and name and isName(name) and rank then
                 return "GetSkillLineInfo", rank, modifier, maxRank
             end
         end
     end
 end
+
+-- Exposés pour Metiers\Depecage.lua : LiveSkill(ligne, testNom) -> source,
+-- rang, bonus, max ; Simplify(texte) ; Dump(...) (diagnostic)
+C.LiveSkill, C.Simplify, C.Dump = LiveSkill, Simplify, Dump
 
 -- Renvoie compétence (rang + bonus), maximum atteint ?
 function C:Skill()

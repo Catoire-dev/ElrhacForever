@@ -104,6 +104,7 @@ EF.defaults = {
             barre = true,     -- barre orange / jaune / vert / gris sous le nom de la recette
             entraineur = true, -- % de chance dans la fenêtre de l'entraîneur de métier
             comprehension = true, -- couleur + % dans l'infobulle des parchemins (Compréhension, mage)
+            depecage = true,  -- dépeçable / compétence requise / % dans l'infobulle des PNJ
         },
         fenetre = {
             enabled = true,   -- poignée de redimensionnement de la fenêtre des métiers
@@ -193,6 +194,7 @@ end)
 --   /ef debug icones           -> recherche d'icônes des macros
 --   /ef debug progression      -> chance de progresser des recettes de métier
 --   /ef debug comprehension    -> compétence Compréhension (parchemins de mage)
+--   /ef debug depecage         -> dépeçage du PNJ ciblé
 --   /ef debug metiers fenetre  -> diagnostic du redimensionnement de la fenêtre
 --                                 des métiers (2 appels)
 SLASH_ELRHACFOREVER1 = "/ef"
@@ -209,6 +211,8 @@ SlashCmdList.ELRHACFOREVER = function(msg)
             EF.Courrier:Debug()
         elseif msg:find("^debug%s+ic[oô]+nes?") and EF.Icones then
             EF.Icones:Debug()
+        elseif msg:find("^debug%s+d[eé]+pe") and EF.Depecage then
+            EF.Depecage:Debug()
         elseif msg:find("^debug%s+compr") and EF.Comprehension then
             EF.Comprehension:Debug()
         elseif msg:find("^debug%s+prog") and EF.Progression then
