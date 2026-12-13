@@ -157,6 +157,8 @@ local function OnTooltip(tooltip)
     if not Enabled() or not tooltip.GetUnit then return end
     local _, unit = tooltip:GetUnit()
     if not unit then return end
+    -- Option « seulement si j'ai le métier » : rien (ligne du jeu laissée)
+    if EF.db.metiers.progression.siMetier and not D:Skill() then return end
     -- Cadavre : le jeu sait s'il est dépeçable -> on remplace sa ligne ; sans
     -- elle (pas dépeçable ou déjà dépecé), rien
     if UnitIsDead(unit) then
@@ -190,7 +192,8 @@ end
 function D:Debug()
     local lines = {}
     local function add(s) table.insert(lines, s) end
-    add("Option : " .. tostring(Enabled()))
+    add("Option : " .. tostring(Enabled()) .. " ; seulement si j'ai le métier : "
+        .. tostring(EF.db.metiers.progression.siMetier))
     local skill, capped = self:Skill()
     add(string.format("Compétence : %s%s (source : %s)", tostring(skill),
         capped and " (maximum atteint)" or "", lastSource))

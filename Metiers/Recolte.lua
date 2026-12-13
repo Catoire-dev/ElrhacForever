@@ -218,6 +218,8 @@ local function Process(tooltip)
     end
     if not (key and required) then return end
     done[tooltip] = true
+    -- Option « seulement si j'ai le métier » : infobulle laissée telle quelle
+    if EF.db.metiers.progression.siMetier and not R:Skill(key) then return end
 
     local d = R:Describe(key, required)
     last = { name = text, key = key, required = required, source = source,
@@ -252,7 +254,8 @@ end
 function R:Debug()
     local lines = {}
     local function add(s) table.insert(lines, s) end
-    add("Option : " .. tostring(Enabled()))
+    add("Option : " .. tostring(Enabled()) .. " ; seulement si j'ai le métier : "
+        .. tostring(EF.db.metiers.progression.siMetier))
     for _, key in ipairs({ "herbo", "minage" }) do
         local skill, capped = self:Skill(key)
         add(string.format("%s (ligne %d) : %s%s (source : %s)", SKILLS[key].label, SKILLS[key].line,
@@ -389,6 +392,12 @@ local function Evaluate()
     local key, required, id, name = ReadTarget()
     if not key then
         lastPlate = string.format("cible douce : %s (ID %s) : pas une herbe / un minerai connu",
+            tostring(name), tostring(id))
+        SetPlate(false)
+        return Release()
+    end
+    if EF.db.metiers.progression.siMetier and not R:Skill(key) then
+        lastPlate = string.format("%s (ID %s) : métier non appris (option « seulement si j'ai le métier »)",
             tostring(name), tostring(id))
         SetPlate(false)
         return Release()

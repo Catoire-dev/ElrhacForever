@@ -108,6 +108,7 @@ EF.defaults = {
             depecage = true,  -- dépeçable / compétence requise / % dans l'infobulle des PNJ
             recolte = true,   -- compétence requise / % dans l'infobulle des herbes et minerais
             recolteTexte = true, -- même texte au-dessus de l'herbe / du minerai le plus proche (cible douce)
+            siMetier = true,  -- dépeçage / récolte affichés seulement si le perso a le métier
         },
         fenetre = {
             enabled = true,   -- poignée de redimensionnement de la fenêtre des métiers

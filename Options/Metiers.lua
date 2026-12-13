@@ -191,8 +191,20 @@ EF:RegisterOptionsPage("metiers", "Métiers", function(frame)
     gatheringPlate:SetPoint("TOPLEFT", gathering, "BOTTOMLEFT", 0, -2)
     table.insert(checks, gatheringPlate)
 
+    local onlyKnown = CreateCheck(frame, "Dépeçage, herbes et minerais : seulement si j'ai le métier",
+        "N'affiche les informations de dépeçage (infobulle des PNJ) et d'herbes / minerais "
+            .. "(infobulle et texte au-dessus de l'objet) que si ce personnage a appris le métier "
+            .. "correspondant. Décoché : affichées aussi sans le métier (compétence requise seulement).",
+        function() return db.progression.siMetier end,
+        function(v)
+            db.progression.siMetier = v
+            if EF.Recolte then EF.Recolte:RefreshPlate() end
+        end)
+    onlyKnown:SetPoint("TOPLEFT", gatheringPlate, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, onlyKnown)
+
     local help = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    help:SetPoint("TOPLEFT", gatheringPlate, "BOTTOMLEFT", 2, -8)
+    help:SetPoint("TOPLEFT", onlyKnown, "BOTTOMLEFT", 2, -8)
     help:SetWidth(LIST_WIDTH)
     help:SetJustifyH("LEFT")
     help:SetText(

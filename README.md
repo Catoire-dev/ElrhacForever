@@ -172,19 +172,21 @@ Avant de tuer une bête, son infobulle indique si elle est dépeçable et la com
 - le jeu ne dit qu'après la mort si un corps est dépeçable : l'addon s'appuie sur une liste des créatures dépeçables tirée de la base communautaire cMaNGOS (Classic). Pour une créature absente de la liste (nouveauté Forever), il devine d'après le type : « Probablement dépeçable » pour une bête, « Peut-être dépeçable » pour un draconien, rien pour les autres ;
 - sur un cadavre, la ligne « Dépeçable » du jeu est remplacée par la nôtre (pas de doublon) ; un cadavre sans cette ligne (pas dépeçable ou déjà dépecé) n'affiche rien.
 
-Compétence requise selon le niveau du PNJ : 1 jusqu'au niveau 10, (niveau − 10) × 10 du niveau 11 au 20, niveau × 5 au-delà. Couleurs : orange jusqu'à requis + 25, jaune jusqu'à + 50, vert jusqu'à + 100, puis gris (règle Classic, non vérifiée sur Forever). Désactivable dans les options (onglet Métiers). Désactivable dans les options (onglet Métiers) ; indépendant de SkillUpForever.
+Compétence requise selon le niveau du PNJ : 1 jusqu'au niveau 10, (niveau − 10) × 10 du niveau 11 au 20, niveau × 5 au-delà. Couleurs : orange jusqu'à requis + 25, jaune jusqu'à + 50, vert jusqu'à + 100, puis gris (règle Classic, non vérifiée sur Forever). Désactivable dans les options (onglet Métiers) ; indépendant de SkillUpForever. Option « seulement si j'ai le métier » (cochée par défaut) : rien sans le Dépeçage.
 
 ### Herbes et minerais : compétence requise (Métiers)
 
 Au-dessus de l'herbe ou du minerai le plus proche (sous son nom), et dans l'infobulle au survol, la compétence requise est indiquée :
 
 - « Herboristerie 150 - 60 % » / « Minage 175 - 100 % » : à la couleur de la difficulté (orange, jaune, vert, gris) avec ta chance de gagner un point ;
-- « Minage 175 requis (vous : 120) » en **rouge** : compétence insuffisante (« non appris » si tu n'as pas le métier).
+- « Minage 175 requis (vous : 120) » en **rouge** : compétence insuffisante (« non appris » si tu n'as pas le métier, quand l'option « seulement si j'ai le métier » est décochée).
 
 - **Au-dessus de l'objet** (principe du « Glimmer » de NaowhForever) : l'addon active l'interaction douce du jeu (réglages `SoftTargetInteract` = 3, portée 15 m, tout autour du personnage) ; l'objet que la touche d'interaction prendrait reçoit une barre de nom, sous laquelle le texte s'affiche. Un seul objet à la fois. Tes réglages d'origine sont remis quand l'option est décochée. Rien en combat ; inactif tant que le « Glimmer » de NaowhForever est actif.
 - **Dans l'infobulle** : si le jeu y écrit déjà sa ligne de compétence requise, elle est remplacée par la nôtre (pas de doublon) ; sinon la compétence vient d'une table des herbes et minerais Classic (noms français et anglais).
 
 Compétence requise d'un objet : liste des herbes et filons par ID d'objet (`Metiers/RecolteData.lua`, générée), à défaut son nom. Couleurs : orange jusqu'à requis + 25, jaune jusqu'à + 50, vert jusqu'à + 100, puis gris (règle Classic). Les deux affichages se désactivent séparément dans les options (onglet Métiers).
+
+**Seulement si j'ai le métier** (option de l'onglet Métiers, cochée par défaut) : les informations de dépeçage, d'herboristerie et de minage ne s'affichent que pour un métier que le personnage a appris (sur un cadavre, la ligne « Dépeçable » du jeu reste alors telle quelle). Décochée : elles s'affichent toujours.
 
 ### Options
 
@@ -194,7 +196,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 - **Interface** : activation de la barre d'expérience (et bouton vers ses réglages).
 - **Barre d'XP** : tous les réglages de la barre d'expérience (activation, affichage, effets, taille, apparence et couleurs, textes sur et autour de la barre, mode déplacement, nouvelle session).
 - **Onglet principal** : boutons vers chaque onglet, bouton **Mode déplacement**, case « Activer aussi avec le mode édition du jeu ».
-- **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, chance de progresser (liste, barre des seuils, entraîneur), Compréhension des mages (infobulle des parchemins), dépeçage (infobulle des PNJ), herbes et minerais (au-dessus de l'objet, infobulle), liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
+- **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, chance de progresser (liste, barre des seuils, entraîneur), Compréhension des mages (infobulle des parchemins), dépeçage (infobulle des PNJ), herbes et minerais (au-dessus de l'objet, infobulle), « seulement si j'ai le métier », liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
 
 ## Commandes
 
