@@ -95,6 +95,7 @@ EF.defaults = {
             enabled = true,   -- rouvrir la dernière recette consultée
             recipes = {},     -- ["Perso-Royaume"] = { [professionID] = recipeID }
         },
+        comprehensionNiveaux = {},  -- ["Perso-Royaume"] = { rang, date } Compréhension (mage), lu dans le chat
         barreRang = {
             enabled = true,   -- notre barre de progression du métier à la place de celle de Blizzard
         },
@@ -102,6 +103,7 @@ EF.defaults = {
             liste = true,     -- % de chance de progresser à côté de chaque recette
             barre = true,     -- barre orange / jaune / vert / gris sous le nom de la recette
             entraineur = true, -- % de chance dans la fenêtre de l'entraîneur de métier
+            comprehension = true, -- couleur + % dans l'infobulle des parchemins (Compréhension, mage)
         },
         fenetre = {
             enabled = true,   -- poignée de redimensionnement de la fenêtre des métiers
@@ -190,6 +192,7 @@ end)
 --   /ef debug courrier         -> personnages enregistrés pour le bouton « Rerolls »
 --   /ef debug icones           -> recherche d'icônes des macros
 --   /ef debug progression      -> chance de progresser des recettes de métier
+--   /ef debug comprehension    -> compétence Compréhension (parchemins de mage)
 --   /ef debug metiers fenetre  -> diagnostic du redimensionnement de la fenêtre
 --                                 des métiers (2 appels)
 SLASH_ELRHACFOREVER1 = "/ef"
@@ -206,6 +209,8 @@ SlashCmdList.ELRHACFOREVER = function(msg)
             EF.Courrier:Debug()
         elseif msg:find("^debug%s+ic[oô]+nes?") and EF.Icones then
             EF.Icones:Debug()
+        elseif msg:find("^debug%s+compr") and EF.Comprehension then
+            EF.Comprehension:Debug()
         elseif msg:find("^debug%s+prog") and EF.Progression then
             EF.Progression:Debug()
         elseif msg:find("^debug") then

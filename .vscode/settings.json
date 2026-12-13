@@ -28,6 +28,10 @@
         "SlashCmdList",
         "Settings",
         "SettingsPanel",
+        "C_SkillInfo",
+        "GetNumSkillLines",
+        "GetSkillLineInfo",
+        "SKILL_RANK_UP",
         "StaticPopupDialogs",
         "NORMAL_FONT_COLOR_CODE",
         "ACCEPT",
@@ -83,7 +87,9 @@
         "Professions",
         "ClassTrainerFrame",
         "ClassTrainerFrame_Update",
-        "ClassTrainerFrame_InitServiceButton"
+        "ClassTrainerFrame_InitServiceButton",
+        "ITEM_MIN_SKILL",
+        "SKILL_RANK_UP"
     ],
     // Ne pas analyser les fichiers de config de l'éditeur
     "Lua.workspace.ignoreDir": [

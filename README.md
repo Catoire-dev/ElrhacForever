@@ -152,6 +152,16 @@ Règle utilisée : 100 % sous le seuil jaune, 0 % à partir du gris (et au maxim
 
 Les trois affichages se désactivent séparément dans les options, et sont inactifs tant que **SkillUpForever** est chargé (il affiche déjà la même chose).
 
+### Compréhension des mages (Métiers)
+
+Dans l'infobulle d'un parchemin de mage, la ligne « Compréhension (15) requis » prend la couleur de sa difficulté à ta compétence et le % de chance de gagner un point est écrit à côté (« Compréhension (15) requis - 60 % ») :
+
+- **rouge** : compétence insuffisante, parchemin pas encore lisible ;
+- **orange / jaune / vert** : gain possible (100 % en orange, puis de moins en moins) ;
+- **gris** : plus aucun gain.
+
+Seuils (compétence requise → jaune / gris) : 1 → 15 / 30, 15 → 50 / 75, 50 → 100 / 200, 175 → 250 / 300 (données du jeu, sorts « Comprehend Scroll » ; le vert est au milieu du jaune et du gris). Même règle de chance que pour les métiers. Ta compétence est lue comme sur la page « Compétences » du personnage ; à défaut, dans le message du chat « Votre compétence en Compréhension augmente jusqu'à N » (mémorisé par personnage, bonus temporaires non comptés). Désactivable dans les options (onglet Métiers) ; indépendant de SkillUpForever.
+
 ### Options
 
 Accessibles dans **Options → AddOns → Elrhac Forever** :
@@ -160,7 +170,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 - **Interface** : activation de la barre d'expérience (et bouton vers ses réglages).
 - **Barre d'XP** : tous les réglages de la barre d'expérience (activation, affichage, effets, taille, apparence et couleurs, textes sur et autour de la barre, mode déplacement, nouvelle session).
 - **Onglet principal** : boutons vers chaque onglet, bouton **Mode déplacement**, case « Activer aussi avec le mode édition du jeu ».
-- **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, chance de progresser (liste, barre des seuils, entraîneur), liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
+- **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, chance de progresser (liste, barre des seuils, entraîneur), Compréhension des mages (infobulle des parchemins), liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
 
 ## Commandes
 
@@ -174,6 +184,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 | `/ef deplacer` (ou `/ef move`) | Active / termine le mode déplacement |
 | `/ef debug icones` | Diagnostic de la recherche d'icônes des macros (fenêtre copiable) : données chargées, analyse des sorts, structure de la fenêtre, premières icônes et leurs mots-clés |
 | `/ef debug progression` | Diagnostic de la chance de progresser (fenêtre copiable) : compétence, seuils et chance de la recette affichée, état de la barre, recettes apprises du métier ouvert sans seuils |
+| `/ef debug comprehension` | Diagnostic de la Compréhension des mages (fenêtre copiable) : compétence lue et sa source, seuils et chance par palier de parchemin, dernière infobulle traitée, niveaux mémorisés, fonctions « skill » du jeu et textes affichés contenant « Compréhension » |
 | `/ef debug metiers fenetre` | Diagnostic du redimensionnement de la fenêtre des métiers : 1er appel = démarre l'enregistrement, 2e appel = affiche le rapport (fenêtre copiable) |
 
 ## Installation
@@ -230,5 +241,6 @@ ElrhacForever/
     ├── BarreRang.lua     barres de progression des métiers
     ├── SeuilsData.lua    seuils de difficulté des recettes (généré)
     ├── Progression.lua   chance de progresser (liste + barre des seuils)
-    └── Entraineur.lua    chance de progresser chez l'entraîneur de métier
+    ├── Entraineur.lua    chance de progresser chez l'entraîneur de métier
+    └── Comprehension.lua Compréhension des mages : infobulle des parchemins
 ```

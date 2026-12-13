@@ -41,4 +41,5 @@
     <Script file="Metiers\SeuilsData.lua"/>
     <Script file="Metiers\Progression.lua"/>
     <Script file="Metiers\Entraineur.lua"/>
+    <Script file="Metiers\Comprehension.lua"/>
 </Ui>

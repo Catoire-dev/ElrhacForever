@@ -148,8 +148,17 @@ EF:RegisterOptionsPage("metiers", "Métiers", function(frame)
     chanceTrainer:SetPoint("TOPLEFT", chanceBar, "BOTTOMLEFT", 0, -2)
     table.insert(checks, chanceTrainer)
 
+    local comprehension = CreateCheck(frame, "Compréhension (mage) : difficulté et chance dans l'infobulle des parchemins",
+        "Dans l'infobulle d'un parchemin, la ligne « Compréhension (n) requis » prend la couleur "
+            .. "de sa difficulté à ta compétence (rouge : pas encore lisible ; orange, jaune, vert ; "
+            .. "gris : plus de gain) et le % de chance de gagner un point est écrit à côté.",
+        function() return db.progression.comprehension end,
+        function(v) db.progression.comprehension = v end)
+    comprehension:SetPoint("TOPLEFT", chanceTrainer, "BOTTOMLEFT", 0, -2)
+    table.insert(checks, comprehension)
+
     local help = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    help:SetPoint("TOPLEFT", chanceTrainer, "BOTTOMLEFT", 2, -8)
+    help:SetPoint("TOPLEFT", comprehension, "BOTTOMLEFT", 2, -8)
     help:SetWidth(LIST_WIDTH)
     help:SetJustifyH("LEFT")
     help:SetText(
