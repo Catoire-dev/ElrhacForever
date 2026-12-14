@@ -328,36 +328,44 @@ local function MatchesClass(icon, classFile)
 end
 
 ------------------------------------------------------------------------
--- Fenêtre des macros
+-- Fenêtres de choix d'icône (macros, gestionnaire d'équipement)
+-- Chaque fenêtre (« cible ») a son panneau et ses filtres ; l'analyse des
+-- sorts et les mots-clés perso sont communs.
 ------------------------------------------------------------------------
 
 local PANEL_W = 236
-local popup, panel
-local orig = {}         -- méthodes d'origine de la fenêtre
-local filter = { query = "", class = nil, color = nil }
-local filtered          -- { [i] = index d'origine, pos = { [index d'origine] = i } }
-local filterKey         -- ce qui a servi à construire `filtered`
 
-local function Active()
+-- Fenêtres prises en charge : nom global du cadre, nom de notre panneau
+I.TARGETS = {
+    { key = "macro", frame = "MacroPopupFrame", panelName = "ElrhacForeverIconSearch",
+      label = "macros" },
+    { key = "equipement", frame = "GearManagerPopupFrame", panelName = "ElrhacForeverIconSearchGear",
+      label = "gestionnaire d'équipement" },
+}
+
+local function Active(t)
+    local f = t.filter
     return EF.db and DB().recherche
-        and (filter.query:find("%S") ~= nil or filter.class ~= nil or filter.color ~= nil)
+        and (f.query:find("%S") ~= nil or f.class ~= nil or f.color ~= nil)
 end
 
 -- Liste filtrée (nil = pas de filtre), reconstruite si la fenêtre a changé de liste
-local function Filtered(self)
-    if not Active() or not orig.GetNumIcons or not self.iconDataProvider then return nil end
+local function Filtered(t)
+    local self, orig, f = t.popup, t.orig, t.filter
+    -- La liste des icônes n'existe qu'une fois la fenêtre ouverte
+    if not Active(t) or not self.iconDataProvider then return nil end
     local total = orig.GetNumIcons(self) or 0
-    local key = table.concat({ tostring(self.iconDataProvider), total, filter.query,
-        filter.class or "", filter.color or "" }, "|")
-    if filtered and filterKey == key then return filtered end
-    local words = ParseQuery(filter.query)
-    local color = filter.color and (" " .. filter.color .. " ")
+    local key = table.concat({ tostring(self.iconDataProvider), total, f.query,
+        f.class or "", f.color or "" }, "|")
+    if t.filtered and t.filterKey == key then return t.filtered end
+    local words = ParseQuery(f.query)
+    local color = f.color and (" " .. f.color .. " ")
     local list, pos = {}, {}
     for i = 1, total do
         local icon = orig.GetIconByIndex(self, i)
         if icon
             and (not color or ColorsOf(icon):find(color, 1, true))
-            and (not filter.class or MatchesClass(icon, filter.class))
+            and (not f.class or MatchesClass(icon, f.class))
             and Matches(icon, words) then
             list[#list + 1] = i
             pos[i] = #list
@@ -365,47 +373,65 @@ local function Filtered(self)
     end
     list.pos = pos
     list.total = total
-    filtered, filterKey = list, key
+    t.filtered, t.filterKey = list, key
     return list
 end
 
-local function Invalidate()
-    filtered, filterKey = nil, nil
+local function Invalidate(t)
+    t.filtered, t.filterKey = nil, nil
 end
 
-function I:CurrentIcon()
-    local area = popup and popup.BorderBox and popup.BorderBox.SelectedIconArea
+local function CurrentIcon(t)
+    local area = t.popup and t.popup.BorderBox and t.popup.BorderBox.SelectedIconArea
     local btn = area and area.SelectedIconButton
     if btn and btn.GetIconTexture then return btn:GetIconTexture() end
 end
 
-function I:UpdateCount()
-    if not panel then return end
+local function UpdateCount(t)
+    if not t.panel then return end
     local text
-    if Active() and filtered then
-        text = ("%d icônes trouvées sur %d"):format(#filtered, filtered.total)
+    if Active(t) and t.filtered then
+        text = ("%d icônes trouvées sur %d"):format(#t.filtered, t.filtered.total)
     else
-        -- La liste des icônes n'existe qu'une fois la fenêtre ouverte
-        local total = popup and popup.iconDataProvider and orig.GetNumIcons(popup)
+        local total = t.popup.iconDataProvider and t.orig.GetNumIcons(t.popup)
         text = total and ("%d icônes"):format(total) or ""
     end
     if scan.running then
         text = text .. ("\n|cff999999Analyse des sorts : %d %%|r"):format(I:ScanProgress() * 100)
     end
-    panel.count:SetText(text)
+    t.panel.count:SetText(text)
+end
+
+-- Boutons de filtre (classe / couleur) : choisi = cadre doré, autres grisés
+local function UpdateFilterButtons(t)
+    local p, f = t.panel, t.filter
+    if not p then return end
+    for _, b in ipairs(p.classButtons) do
+        local sel = f.class == b.key
+        b.border:SetShown(sel)
+        b.icon:SetDesaturated(f.class ~= nil and not sel)
+        b.icon:SetAlpha((f.class == nil or sel) and 1 or 0.45)
+    end
+    for _, b in ipairs(p.colorButtons) do
+        local sel = f.color == b.key
+        b.border:SetShown(sel)
+        b:SetAlpha((f.color == nil or sel) and 1 or 0.35)
+    end
+    p.clearBtn:SetEnabled(Active(t) and true or false)
 end
 
 -- Réaffiche la grille avec le filtre actuel en gardant l'icône choisie
-function I:Refresh()
+local function Refresh(t)
+    local popup = t.popup
     if not popup or not popup:IsShown() then return end
-    Invalidate()
+    Invalidate(t)
     local sel = popup.IconSelector
     if sel and sel.SetSelectionsDataProvider then
         sel:SetSelectionsDataProvider(
             function(i) return popup:GetIconByIndex(i) end,
             function() return popup:GetNumIcons() end)
     end
-    local icon = self:CurrentIcon()
+    local icon = CurrentIcon(t)
     if sel and sel.SetSelectedIndex then
         sel:SetSelectedIndex(icon and popup.GetIndexOfIcon and popup:GetIndexOfIcon(icon) or nil)
     end
@@ -415,56 +441,23 @@ function I:Refresh()
     elseif sel and sel.ScrollBox and sel.ScrollBox.ScrollToBegin then
         sel.ScrollBox:ScrollToBegin()
     end
-    self:UpdateCount()
-    self:UpdateFilterButtons()
+    UpdateCount(t)
+    UpdateFilterButtons(t)
 end
 
-function I:OnScanDone()
-    self:UpdateCount()
-    if Active() then self:Refresh() end
-    self:UpdateSelected(true)
-end
-
-local pending = 0
-local function RefreshSoon()
-    pending = pending + 1
-    local token = pending
+local function RefreshSoon(t)
+    t.pending = (t.pending or 0) + 1
+    local token = t.pending
     C_Timer.After(0.15, function()
-        if token == pending then I:Refresh() end
+        if token == t.pending then Refresh(t) end
     end)
 end
 
--- Mots-clés perso de l'icône choisie
-StaticPopupDialogs["ELRHACFOREVER_ICON_TAGS"] = {
-    text = "Mots-clés perso de cette icône (séparés par des espaces) :",
-    button1 = ACCEPT,
-    button2 = CANCEL,
-    hasEditBox = true,
-    editBoxWidth = 260,
-    OnShow = function(self, data)
-        local eb = self.editBox or self.EditBox
-        eb:SetText(DB().tags[data] or "")
-        eb:HighlightText()
-        eb:SetFocus()
-    end,
-    OnAccept = function(self, data)
-        local eb = self.editBox or self.EditBox
-        local text = strtrim(eb:GetText() or "")
-        DB().tags[data] = text ~= "" and text or nil
-        baseCache[data] = nil
-        I:Refresh()
-        I:UpdateSelected(true)
-    end,
-    EditBoxOnEnterPressed = function(self)
-        local parent = self:GetParent()
-        StaticPopupDialogs.ELRHACFOREVER_ICON_TAGS.OnAccept(parent, parent.data)
-        parent:Hide()
-    end,
-    EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
-    timeout = 0,
-    whileDead = true,
-    hideOnEscape = true,
-}
+local function ForEachTarget(fn)
+    for _, t in ipairs(I.TARGETS) do
+        if t.popup then fn(t) end
+    end
+end
 
 -- Description d'une icône : lignes { titre, texte }
 local function DescribeIcon(icon)
@@ -499,37 +492,71 @@ local function DescribeIcon(icon)
     return lines
 end
 
-local lastSelected
-function I:UpdateSelected(force)
-    if not panel then return end
-    local icon = self:CurrentIcon()
-    if icon == lastSelected and not force then return end
-    lastSelected = icon
-    panel.selIcon:SetTexture(icon or 134400)
+local function UpdateSelected(t, force)
+    if not t.panel then return end
+    local icon = CurrentIcon(t)
+    if icon == t.lastSelected and not force then return end
+    t.lastSelected = icon
+    t.panel.selIcon:SetTexture(icon or 134400)
     local out = {}
     for _, l in ipairs(DescribeIcon(icon)) do
         out[#out + 1] = "|cffffd100" .. l[1] .. " :|r " .. l[2]
     end
-    panel.selText:SetText(table.concat(out, "\n"))
-    panel.tagBtn:SetEnabled(tonumber(icon) ~= nil)
+    t.panel.selText:SetText(table.concat(out, "\n"))
+    t.panel.tagBtn:SetEnabled(tonumber(icon) ~= nil)
 end
 
--- Boutons de filtre (classe / couleur) : choisi = cadre doré, autres grisés
-function I:UpdateFilterButtons()
-    if not panel then return end
-    for _, b in ipairs(panel.classButtons) do
-        local sel = filter.class == b.key
-        b.border:SetShown(sel)
-        b.icon:SetDesaturated(filter.class ~= nil and not sel)
-        b.icon:SetAlpha((filter.class == nil or sel) and 1 or 0.45)
-    end
-    for _, b in ipairs(panel.colorButtons) do
-        local sel = filter.color == b.key
-        b.border:SetShown(sel)
-        b:SetAlpha((filter.color == nil or sel) and 1 or 0.35)
-    end
-    panel.clearBtn:SetEnabled(Active() and true or false)
+function I:UpdateCount()
+    ForEachTarget(UpdateCount)
 end
+
+function I:Refresh()
+    ForEachTarget(Refresh)
+end
+
+function I:UpdateSelected(force)
+    ForEachTarget(function(t) UpdateSelected(t, force) end)
+end
+
+function I:OnScanDone()
+    ForEachTarget(function(t)
+        UpdateCount(t)
+        if Active(t) then Refresh(t) end
+        UpdateSelected(t, true)
+    end)
+end
+
+-- Mots-clés perso de l'icône choisie (data = fileID)
+StaticPopupDialogs["ELRHACFOREVER_ICON_TAGS"] = {
+    text = "Mots-clés perso de cette icône (séparés par des espaces) :",
+    button1 = ACCEPT,
+    button2 = CANCEL,
+    hasEditBox = true,
+    editBoxWidth = 260,
+    OnShow = function(self, data)
+        local eb = self.editBox or self.EditBox
+        eb:SetText(DB().tags[data] or "")
+        eb:HighlightText()
+        eb:SetFocus()
+    end,
+    OnAccept = function(self, data)
+        local eb = self.editBox or self.EditBox
+        local text = strtrim(eb:GetText() or "")
+        DB().tags[data] = text ~= "" and text or nil
+        baseCache[data] = nil
+        I:Refresh()
+        I:UpdateSelected(true)
+    end,
+    EditBoxOnEnterPressed = function(self)
+        local parent = self:GetParent()
+        StaticPopupDialogs.ELRHACFOREVER_ICON_TAGS.OnAccept(parent, parent.data)
+        parent:Hide()
+    end,
+    EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
 
 local function FilterButton(parent, size, onClick, onEnter)
     local b = CreateFrame("Button", nil, parent)
@@ -555,9 +582,18 @@ local function SectionTitle(parent, text, anchor, y)
     return fs
 end
 
-local function BuildPanel()
-    local p = CreateFrame("Frame", "ElrhacForeverIconSearch", popup, "BackdropTemplate")
-    panel = p
+local function ClearFilters(t)
+    local f = t.filter
+    f.class, f.color, f.query = nil, nil, ""
+    if t.panel then t.panel.search:SetText("") end
+    Refresh(t)
+end
+
+local function BuildPanel(t)
+    local popup = t.popup
+    local f = t.filter
+    local p = CreateFrame("Frame", t.panelName, popup, "BackdropTemplate")
+    t.panel = p
     p:SetWidth(PANEL_W)
     p:SetPoint("TOPLEFT", popup, "TOPRIGHT", -2, 0)
     p:SetPoint("BOTTOMLEFT", popup, "BOTTOMRIGHT", -2, 0)
@@ -585,12 +621,12 @@ local function BuildPanel()
     box:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 6, -10)
     box:SetAutoFocus(false)
     if box.Instructions then box.Instructions:SetText("Sort, couleur, forme…") end
-    box:HookScript("OnTextChanged", function(self, userInput)
+    box:HookScript("OnTextChanged", function(self)
         if box.Instructions then box.Instructions:SetShown(self:GetText() == "") end
         local text = self:GetText() or ""
-        if text == filter.query then return end
-        filter.query = text
-        RefreshSoon()
+        if text == f.query then return end
+        f.query = text
+        RefreshSoon(t)
     end)
     box:HookScript("OnEnterPressed", function(self) self:ClearFocus() end)
     box:HookScript("OnEnter", function(self)
@@ -614,17 +650,17 @@ local function BuildPanel()
     local SIZE, GAP, PER_ROW = 26, 4, 7
     local classes = {}
     for classID = 1, MAX_CLASS_ID do
-        local ok, name, classFile = pcall(GetClassInfo, classID)
-        if ok and classFile and CLASS_TOKENS[classFile] then
+        local okInfo, name, classFile = pcall(GetClassInfo, classID)
+        if okInfo and classFile and CLASS_TOKENS[classFile] then
             classes[#classes + 1] = { name = name, file = classFile }
         end
     end
     for i, c in ipairs(classes) do
         local b = FilterButton(p, SIZE,
             function(self)
-                filter.class = (filter.class ~= self.key) and self.key or nil
+                f.class = (f.class ~= self.key) and self.key or nil
                 CollectClassIcons()
-                I:Refresh()
+                Refresh(t)
             end,
             function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -652,8 +688,8 @@ local function BuildPanel()
     for i, c in ipairs(I.COLORS) do
         local b = FilterButton(p, SIZE,
             function(self)
-                filter.color = (filter.color ~= self.key) and self.key or nil
-                I:Refresh()
+                f.color = (f.color ~= self.key) and self.key or nil
+                Refresh(t)
             end,
             function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -683,7 +719,7 @@ local function BuildPanel()
     clear:SetSize(inner, 22)
     clear:SetPoint("TOPLEFT", colorTitle, "BOTTOMLEFT", 0, -(8 + colorRows * (SIZE + GAP) + 8))
     clear:SetText("Tout effacer")
-    clear:SetScript("OnClick", function() I:ClearFilters() end)
+    clear:SetScript("OnClick", function() ClearFilters(t) end)
 
     -- Icône choisie : mots-clés connus
     local selTitle = SectionTitle(p, "Icône choisie", clear, -14)
@@ -698,14 +734,15 @@ local function BuildPanel()
     tagBtn:SetPoint("RIGHT", p, "RIGHT", -PAD, 0)
     tagBtn:SetText("Mots-clés perso…")
     tagBtn:SetScript("OnClick", function()
-        local icon = tonumber(I:CurrentIcon())
+        local icon = tonumber(CurrentIcon(t))
         if icon then StaticPopup_Show("ELRHACFOREVER_ICON_TAGS", nil, nil, icon) end
     end)
     tagBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine("Mots-clés perso")
         GameTooltip:AddLine("Ajoute tes propres mots à l'icône choisie : la recherche les "
-            .. "trouvera ensuite (enregistrés pour tous tes personnages).", 1, 1, 1, true)
+            .. "trouvera ensuite (enregistrés pour tous tes personnages, communs aux macros "
+            .. "et au gestionnaire d'équipement).", 1, 1, 1, true)
         GameTooltip:Show()
     end)
     tagBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -723,31 +760,42 @@ local function BuildPanel()
         elapsed = elapsed + dt
         if elapsed < 0.2 then return end
         elapsed = 0
-        I:UpdateSelected()
+        UpdateSelected(t)
     end)
 end
 
-function I:ClearFilters()
-    filter.class, filter.color = nil, nil
-    filter.query = ""
-    if panel then panel.search:SetText("") end
-    self:Refresh()
+-- Affiche / cache le panneau d'une fenêtre selon l'option
+local function ApplyTarget(t)
+    local on = DB().recherche and true or false
+    t.panel:SetShown(on)
+    local f = t.filter
+    if not on and (f.query ~= "" or f.class or f.color) then
+        ClearFilters(t)
+    end
+    UpdateCount(t)
+    UpdateFilterButtons(t)
+    UpdateSelected(t, true)
 end
 
-local function Setup()
-    if popup or not MacroPopupFrame then return end
-    popup = MacroPopupFrame
-    if not (popup.GetIconByIndex and popup.GetNumIcons) then
-        popup = nil
-        return
-    end
+function I:Apply()
+    ForEachTarget(ApplyTarget)
+end
 
-    orig.GetIconByIndex = popup.GetIconByIndex
-    orig.GetNumIcons = popup.GetNumIcons
-    orig.GetIndexOfIcon = popup.GetIndexOfIcon
+local function Setup(t)
+    local popup = _G[t.frame]
+    if t.popup or not popup then return end
+    if not (popup.GetIconByIndex and popup.GetNumIcons) then return end
+    t.popup = popup
+    t.filter = { query = "", class = nil, color = nil }
+    local orig = {
+        GetIconByIndex = popup.GetIconByIndex,
+        GetNumIcons = popup.GetNumIcons,
+        GetIndexOfIcon = popup.GetIndexOfIcon,
+    }
+    t.orig = orig
 
     popup.GetIconByIndex = function(self, index)
-        local list = Filtered(self)
+        local list = Filtered(t)
         if list then
             index = list[index]
             if not index then return nil end
@@ -755,59 +803,47 @@ local function Setup()
         return orig.GetIconByIndex(self, index)
     end
     popup.GetNumIcons = function(self)
-        local list = Filtered(self)
+        local list = Filtered(t)
         if list then return #list end
         return orig.GetNumIcons(self)
     end
     if orig.GetIndexOfIcon then
         popup.GetIndexOfIcon = function(self, icon)
             local index = orig.GetIndexOfIcon(self, icon)
-            local list = Filtered(self)
+            local list = Filtered(t)
             if list and index then return list.pos[index] end
             return index
         end
     end
     if popup.SetIconFilter then
         hooksecurefunc(popup, "SetIconFilter", function()
-            Invalidate()
-            if Active() then C_Timer.After(0, function() I:Refresh() end) end
+            Invalidate(t)
+            if Active(t) then C_Timer.After(0, function() Refresh(t) end) end
         end)
     end
 
-    BuildPanel()
+    BuildPanel(t)
 
     popup:HookScript("OnShow", function()
-        I:Apply()
+        ApplyTarget(t)
         if DB().recherche then
             I:StartScan()
             CollectClassIcons()
         end
-        C_Timer.After(0, function() I:UpdateCount() I:UpdateSelected(true) end)
+        C_Timer.After(0, function() UpdateCount(t) UpdateSelected(t, true) end)
     end)
     popup:HookScript("OnHide", function()
-        filter.query, filter.class, filter.color = "", nil, nil
-        Invalidate()
-        panel.search:SetText("")
-        I:UpdateFilterButtons()
+        local f = t.filter
+        f.query, f.class, f.color = "", nil, nil
+        Invalidate(t)
+        t.panel.search:SetText("")
+        UpdateFilterButtons(t)
     end)
-    I:Apply()
+    ApplyTarget(t)
     if popup:IsShown() and DB().recherche then
         I:StartScan()
         CollectClassIcons()
     end
-end
-
--- Affiche / cache le panneau selon l'option
-function I:Apply()
-    if not popup then return end
-    local on = DB().recherche and true or false
-    panel:SetShown(on)
-    if not on and (filter.query ~= "" or filter.class or filter.color) then
-        self:ClearFilters()
-    end
-    self:UpdateCount()
-    self:UpdateFilterButtons()
-    self:UpdateSelected(true)
 end
 
 ------------------------------------------------------------------------
@@ -828,75 +864,85 @@ function I:Debug()
     for _ in pairs(spellNames) do withNames = withNames + 1 end
     add("Icônes avec des noms de sorts :", withNames)
     local perClass = {}
-    for classFile, t in pairs(classIcons) do
+    for classFile, tbl in pairs(classIcons) do
         local c = 0
-        for _ in pairs(t) do c = c + 1 end
+        for _ in pairs(tbl) do c = c + 1 end
         perClass[#perClass + 1] = classFile .. "=" .. c
     end
     table.sort(perClass)
-    add("Icônes de sorts par classe :", classCollected and table.concat(perClass, ", ") or "pas encore collectées")
-    add("")
-    local mp = MacroPopupFrame
-    add("MacroPopupFrame :", tostring(mp ~= nil), "accroché :", tostring(popup ~= nil))
-    if mp then
-        local border = mp.BorderBox
-        add("  BorderBox :", tostring(border ~= nil),
-            "SelectedIconArea :", tostring(border and border.SelectedIconArea ~= nil))
-        add("  IconSelector :", tostring(mp.IconSelector ~= nil),
-            "SetSelectionsDataProvider :", tostring(mp.IconSelector and mp.IconSelector.SetSelectionsDataProvider ~= nil),
-            "SetSelectedIndex :", tostring(mp.IconSelector and mp.IconSelector.SetSelectedIndex ~= nil))
-        add("  iconDataProvider :", tostring(mp.iconDataProvider ~= nil),
-            "GetIndexOfIcon :", tostring(orig.GetIndexOfIcon ~= nil),
-            "SetIconFilter :", tostring(mp.SetIconFilter ~= nil))
-        if panel then
-            add(("  Panneau : %s, %dx%d"):format(panel:IsShown() and "affiché" or "caché",
-                panel:GetWidth() or 0, panel:GetHeight() or 0))
+    add("Icônes de sorts par classe (en jeu) :", classCollected and table.concat(perClass, ", ") or "pas encore collectées")
+
+    for _, t in ipairs(I.TARGETS) do
+        add("")
+        local mp = _G[t.frame]
+        add(("== %s (%s) : existe %s, accroché %s"):format(t.label, t.frame,
+            tostring(mp ~= nil), tostring(t.popup ~= nil)))
+        if mp then
+            local border = mp.BorderBox
+            add("  BorderBox :", tostring(border ~= nil),
+                "SelectedIconArea :", tostring(border and border.SelectedIconArea ~= nil),
+                "GetIconByIndex :", tostring(mp.GetIconByIndex ~= nil))
+            add("  IconSelector :", tostring(mp.IconSelector ~= nil),
+                "SetSelectionsDataProvider :", tostring(mp.IconSelector and mp.IconSelector.SetSelectionsDataProvider ~= nil),
+                "SetSelectedIndex :", tostring(mp.IconSelector and mp.IconSelector.SetSelectedIndex ~= nil))
+            add("  iconDataProvider :", tostring(mp.iconDataProvider ~= nil),
+                "GetIndexOfIcon :", tostring(mp.GetIndexOfIcon ~= nil),
+                "SetIconFilter :", tostring(mp.SetIconFilter ~= nil))
         end
-        if popup and mp.iconDataProvider then
-            local total = orig.GetNumIcons(mp) or 0
-            local known, typesSeen = 0, {}
-            for i = 1, total do
-                local icon = orig.GetIconByIndex(mp, i)
-                typesSeen[type(icon)] = (typesSeen[type(icon)] or 0) + 1
-                if EF.IconesData and EF.IconesData[tonumber(icon) or -1] then known = known + 1 end
-            end
-            local t = {}
-            for k, v in pairs(typesSeen) do t[#t + 1] = k .. "=" .. v end
-            add(("  Icônes de la liste : %d (%s), connues des données : %d"):format(
-                total, table.concat(t, ", "), known))
-            add("")
-            add("Premières icônes :")
-            for i = 1, math.min(total, 15) do
-                local parts = {}
-                for _, l in ipairs(DescribeIcon(orig.GetIconByIndex(mp, i))) do
-                    parts[#parts + 1] = l[1] .. " : " .. l[2]
+        if t.popup then
+            local p = t.panel
+            add(("  Panneau : %s, %dx%d"):format(p:IsShown() and "affiché" or "caché",
+                p:GetWidth() or 0, p:GetHeight() or 0))
+            local f = t.filter
+            add("  Filtres :", "recherche = '" .. f.query .. "', classe =", tostring(f.class),
+                ", couleur =", tostring(f.color))
+            if f.query ~= "" then
+                for i, alts in ipairs(ParseQuery(f.query)) do
+                    add("    mot " .. i .. " :", "'" .. table.concat(alts, "' '") .. "'")
                 end
-                add("  " .. i .. ". " .. table.concat(parts, " / "))
             end
-        end
-    end
-    add("")
-    add("Filtres :", "recherche = '" .. filter.query .. "', classe =", tostring(filter.class),
-        ", couleur =", tostring(filter.color))
-    if filter.query ~= "" then
-        for i, alts in ipairs(ParseQuery(filter.query)) do
-            add("  mot " .. i .. " :", "'" .. table.concat(alts, "' '") .. "'")
+            if mp.iconDataProvider then
+                local total = t.orig.GetNumIcons(mp) or 0
+                local known, typesSeen = 0, {}
+                for i = 1, total do
+                    local icon = t.orig.GetIconByIndex(mp, i)
+                    typesSeen[type(icon)] = (typesSeen[type(icon)] or 0) + 1
+                    if EF.IconesData and EF.IconesData[tonumber(icon) or -1] then known = known + 1 end
+                end
+                local types = {}
+                for k, v in pairs(typesSeen) do types[#types + 1] = k .. "=" .. v end
+                add(("  Icônes de la liste : %d (%s), connues des données : %d"):format(
+                    total, table.concat(types, ", "), known))
+                add("  Premières icônes :")
+                for i = 1, math.min(total, 8) do
+                    local parts = {}
+                    for _, l in ipairs(DescribeIcon(t.orig.GetIconByIndex(mp, i))) do
+                        parts[#parts + 1] = l[1] .. " : " .. l[2]
+                    end
+                    add("    " .. i .. ". " .. table.concat(parts, " / "))
+                end
+            else
+                add("  (fenêtre jamais ouverte : liste des icônes pas encore créée)")
+            end
         end
     end
     EF:ShowCopyWindow("Recherche d'icônes", table.concat(out, "\n"))
 end
 
 ------------------------------------------------------------------------
--- Chargement de l'interface des macros (chargée à la demande par le jeu)
+-- Accrochage : l'interface des macros est chargée à la demande, la fenêtre
+-- d'équipement avec la fiche du personnage ; on réessaie à chaque chargement
 ------------------------------------------------------------------------
 
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
 loader:RegisterEvent("PLAYER_LOGIN")
-loader:SetScript("OnEvent", function(self, event, name)
-    if event == "ADDON_LOADED" and name ~= "Blizzard_MacroUI" then return end
-    if MacroPopupFrame then
-        Setup()
-        if popup then self:UnregisterAllEvents() end
+loader:SetScript("OnEvent", function(self)
+    if not EF.db then return end
+    local all = true
+    for _, t in ipairs(I.TARGETS) do
+        Setup(t)
+        if not t.popup then all = false end
     end
+    if all then self:UnregisterAllEvents() end
 end)

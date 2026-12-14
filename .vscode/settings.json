@@ -82,6 +82,8 @@
         "ElrhacForeverRerollsPopup",
         "MacroPopupFrame",
         "ElrhacForeverIconSearch",
+        "ElrhacForeverIconSearchGear",
+        "GearManagerPopupFrame",
         "LOCALIZED_CLASS_NAMES_MALE",
         "LOCALIZED_CLASS_NAMES_MALE",
         "ScrollUtil",

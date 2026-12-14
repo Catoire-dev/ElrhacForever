@@ -281,7 +281,8 @@ EF:RegisterOptionsPage("global", "Global", function(frame)
     macroTitle:SetText("Macros")
 
     local iconSearch = CreateCheck(frame, "Recherche dans le choix d'icône",
-        "Ajoute un panneau à droite de la fenêtre de choix d'icône d'une macro. On peut y "
+        "Ajoute un panneau à droite de la fenêtre de choix d'icône d'une macro et de celle "
+            .. "du gestionnaire d'équipement (ensembles d'objets). On peut y "
             .. "chercher par nom de sort, par couleur (rouge, bleu, doré...) ou par forme / objet "
             .. "(crâne, croix, épée, flamme...), en français ou en anglais, et filtrer par classe "
             .. "ou par couleur. Il montre aussi les mots-clés de l'icône choisie et permet d'en ajouter.",

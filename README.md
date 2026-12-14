@@ -43,9 +43,9 @@ Repris de **NaowhForever** : un bouton **Rerolls** à côté de l'onglet Envoyer
 
 Un personnage apparaît dans la liste après sa première connexion avec l'addon (niveau et or mis à jour à chaque connexion). Désactivable dans les options (onglet Global, section Courrier).
 
-### Recherche d'icônes des macros (Global)
+### Recherche d'icônes des macros et du gestionnaire d'équipement (Global)
 
-Dans la fenêtre de choix d'icône d'une macro (création ou « Modifier Nom/Icône »), un **panneau « Recherche d'icône »** s'ouvre à sa droite et filtre la grille (en plus du menu « Toutes les icônes » du jeu). La **zone de recherche** permet de chercher :
+Dans la fenêtre de choix d'icône d'une macro (création ou « Modifier Nom/Icône ») et dans celle du **gestionnaire d'équipement** (création ou modification d'un ensemble d'objets, fiche du personnage), un **panneau « Recherche d'icône »** s'ouvre à sa droite et filtre la grille (en plus du menu « Toutes les icônes » du jeu). La **zone de recherche** permet de chercher :
 
 - par **nom de sort** (en français) : « bouclier divin », « charge »… Les sorts du jeu sont analysés en arrière-plan à la première ouverture de la fenêtre (quelques secondes, progression affichée à côté de la zone) ;
 - par **couleur** dominante : rouge, orange, jaune (ou doré), vert, cyan, bleu, violet, rose, marron, noir, blanc, gris ;
@@ -206,7 +206,7 @@ Désactivable dans les options (onglet Sorts et compétences, « Traquer les buf
 
 Accessibles dans **Options → AddOns → Elrhac Forever** :
 
-- **Global** : vente automatique de la camelote, réparation automatique, raccourci de marquage des objets à vendre (même fonctionnement que les raccourcis des options d'addons comme GatherMate2 : cliquer sur le bouton, puis appuyer sur la touche voulue, avec Alt/Ctrl/Maj si besoin ; Alt/Ctrl/Maj + clic gauche ou droit est aussi accepté ; Échap efface le raccourci, cliquer à nouveau annule), nombre d'objets marqués et bouton « Tout démarquer ». Le raccourci ne remplace pas l'action normale de la touche : un avertissement s'affiche si elle en a déjà une (y compris Alt + clic gauche avec Bagnon, qui fait clignoter les objets identiques si son option « Activer Résultat Éclair » est cochée). Section **Dialogue des PNJ** : choix unique automatique, quêtes accomplies rendues en priorité. Section **Butin** : butin rapide, affichage des objets ramassés (argent, camelote, mode déplacement). Section **Courrier** : bouton « Rerolls » de la boîte aux lettres. Section **Macros** : panneau de recherche dans le choix d'icône.
+- **Global** : vente automatique de la camelote, réparation automatique, raccourci de marquage des objets à vendre (même fonctionnement que les raccourcis des options d'addons comme GatherMate2 : cliquer sur le bouton, puis appuyer sur la touche voulue, avec Alt/Ctrl/Maj si besoin ; Alt/Ctrl/Maj + clic gauche ou droit est aussi accepté ; Échap efface le raccourci, cliquer à nouveau annule), nombre d'objets marqués et bouton « Tout démarquer ». Le raccourci ne remplace pas l'action normale de la touche : un avertissement s'affiche si elle en a déjà une (y compris Alt + clic gauche avec Bagnon, qui fait clignoter les objets identiques si son option « Activer Résultat Éclair » est cochée). Section **Dialogue des PNJ** : choix unique automatique, quêtes accomplies rendues en priorité. Section **Butin** : butin rapide, affichage des objets ramassés (argent, camelote, mode déplacement). Section **Courrier** : bouton « Rerolls » de la boîte aux lettres. Section **Macros** : panneau de recherche dans le choix d'icône (macros et gestionnaire d'équipement).
 - **Interface** : activation de la barre d'expérience (et bouton vers ses réglages) ; bouton « Elrhac Forever » dans le menu du jeu.
 - **Barre d'XP** : tous les réglages de la barre d'expérience (activation, affichage, effets, taille, apparence et couleurs, textes sur et autour de la barre, mode déplacement, nouvelle session).
 - **Onglet principal** : boutons vers chaque onglet, bouton **Mode déplacement**, case « Activer aussi avec le mode édition du jeu ».
@@ -225,7 +225,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 | `/ef deplacer` (ou `/ef move`) | Active / termine le mode déplacement |
 | `/ef buffs` | Ouvre la fenêtre de configuration des buffs traqués |
 | `/ef debug buffs` | Diagnostic des buffs traqués (fenêtre copiable) : état de chaque buff (connu, présent, temps restant), grimoire, auras du joueur |
-| `/ef debug icones` | Diagnostic de la recherche d'icônes des macros (fenêtre copiable) : données chargées, analyse des sorts, structure de la fenêtre, premières icônes et leurs mots-clés |
+| `/ef debug icones` | Diagnostic de la recherche d'icônes (fenêtre copiable) : données chargées, analyse des sorts, structure des fenêtres (macros, gestionnaire d'équipement), premières icônes et leurs mots-clés |
 | `/ef debug progression` | Diagnostic de la chance de progresser (fenêtre copiable) : compétence, seuils et chance de la recette affichée, état de la barre, recettes apprises du métier ouvert sans seuils |
 | `/ef debug comprehension` | Diagnostic de la Compréhension des mages (fenêtre copiable) : compétence lue et sa source, seuils et chance par palier de parchemin, dernière infobulle traitée, niveaux mémorisés, fonctions « skill » du jeu et textes affichés contenant « Compréhension » |
 | `/ef debug depecage` | Diagnostic du dépeçage (fenêtre copiable) : compétence lue et sa source, compétence requise par niveau, calcul pour le PNJ ciblé |
@@ -278,7 +278,7 @@ ElrhacForever/
 │   ├── Courrier.lua      bouton « Rerolls » de la boîte aux lettres
 │   ├── IconesData.lua    noms de fichiers et couleurs des icônes (généré)
 │   ├── IconesDico.lua    dictionnaire français -> anglais de la recherche d'icônes
-│   └── Icones.lua        recherche d'icônes des macros
+│   └── Icones.lua        recherche d'icônes (macros, gestionnaire d'équipement)
 ├── Sorts/
 │   ├── Buffs.lua         buffs traqués : surveillance et icônes
 │   └── BuffsConfig.lua   fenêtre de configuration des buffs traqués
