@@ -16,6 +16,7 @@
     <Script file="Options\Interface.lua"/>
     <Script file="Options\BarreXP.lua"/>
     <Script file="Options\Metiers.lua"/>
+    <Script file="Options\Sorts.lua"/>
 
     <!-- Global -->
     <Script file="Global\Marchand.lua"/>
@@ -49,4 +50,8 @@
     <!-- Recolte.lua utilise Comprehension.lua et les seuils de Depecage.lua -->
     <Script file="Metiers\RecolteData.lua"/>
     <Script file="Metiers\Recolte.lua"/>
+
+    <!-- Sorts et compétences (Buffs.lua avant sa fenêtre de configuration) -->
+    <Script file="Sorts\Buffs.lua"/>
+    <Script file="Sorts\BuffsConfig.lua"/>
 </Ui>

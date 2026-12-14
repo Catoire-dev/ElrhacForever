@@ -91,7 +91,13 @@
         "ITEM_MIN_SKILL",
         "SKILL_RANK_UP",
         "UNIT_SKINNABLE_LEATHER",
-        "WorldFrame"
+        "WorldFrame",
+        "ElrhacForeverBuffs",
+        "ElrhacForeverBuffsConfig",
+        "ChatEdit_InsertLink",
+        "ChatFrameUtil",
+        "BOOKTYPE_SPELL",
+        "RAID_CLASS_COLORS"
     ],
     // Ne pas analyser les fichiers de config de l'éditeur
     "Lua.workspace.ignoreDir": [

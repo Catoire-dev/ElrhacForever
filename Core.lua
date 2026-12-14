@@ -116,6 +116,17 @@ EF.defaults = {
             -- scale = zoom (absent = 100 %)
         },
     },
+    sorts = {
+        buffs = {
+            enabled = true,   -- icône quand un buff de classe traqué manque ou expire bientôt
+            maClasse = true,  -- fenêtre de configuration : seulement les buffs de ma classe
+            dureeIgnore = 60, -- minutes d'oubli d'un buff (clic droit sur son icône)
+            ignores = {},     -- ["Perso-Royaume"] = { [cle ou 1er spellID] = time() de fin } (clic droit)
+            -- liste = { { sorts = {spellID…}, actif, cle?, classe? } } : créée par
+            -- EF.Buffs:List() depuis EF.Buffs.DEFAULTS (pas ici : ApplyDefaults
+            -- remettrait les entrées supprimées)
+        },
+    },
 }
 
 -- Copie récursive des valeurs par défaut manquantes dans la table cible
@@ -200,6 +211,8 @@ end)
 --   /ef debug comprehension    -> compétence Compréhension (parchemins de mage)
 --   /ef debug depecage         -> dépeçage du PNJ ciblé
 --   /ef debug recolte          -> herbes et minerais (dernière infobulle)
+--   /ef debug buffs            -> buffs traqués (état de chaque buff, auras)
+--   /ef buffs                  -> fenêtre de configuration des buffs traqués
 --   /ef debug metiers fenetre  -> diagnostic du redimensionnement de la fenêtre
 --                                 des métiers (2 appels)
 SLASH_ELRHACFOREVER1 = "/ef"
@@ -222,12 +235,16 @@ SlashCmdList.ELRHACFOREVER = function(msg)
             EF.Recolte:Debug()
         elseif msg:find("^debug%s+compr") and EF.Comprehension then
             EF.Comprehension:Debug()
+        elseif msg:find("^debug%s+buff") and EF.Buffs then
+            EF.Buffs:Debug()
         elseif msg:find("^debug%s+prog") and EF.Progression then
             EF.Progression:Debug()
         elseif msg:find("^debug") then
             EF:RunDebug()
         elseif (msg:find("^d[eé]+placer") or msg:find("^move")) and EF.Deplacement then
             EF.Deplacement:Toggle()
+        elseif msg:find("^buff") and EF.BuffsConfig then
+            EF.BuffsConfig:Open()
         elseif msg:find("^m[eé]+tiers") then
             EF:OpenOptions("metiers")
         else

@@ -188,6 +188,16 @@ Compétence requise d'un objet : liste des herbes et filons par ID d'objet (`Met
 
 **Seulement si j'ai le métier** (option de l'onglet Métiers, cochée par défaut) : les informations de dépeçage, d'herboristerie et de minage ne s'affichent que pour un métier que le personnage a appris (sur un cadavre, la ligne « Dépeçable » du jeu reste alors telle quelle). Décochée : elles s'affichent toujours.
 
+### Buffs traqués (Sorts et compétences)
+
+Rappel des buffs de classe à entretenir : une **icône** s'affiche à l'écran quand un buff traqué est **absent** (bord rouge, l'icône grandit et rétrécit légèrement en boucle) ou **expire dans moins d'une minute** (bord doré, temps restant). Survol = infobulle du sort. **Clic gauche** sur l'icône : lance le sort sur soi. **Clic droit** : ignore ce buff pour ce personnage pendant une durée réglable (60 minutes par défaut, de 1 à 1440 ; option dans l'onglet Sorts et compétences) : plus de rappel. L'oubli s'arrête plus tôt dès que tu lances le buff (ou qu'il revient en bon état, par exemple lancé par un autre joueur) : le rappel reprend alors normalement. L'état « ignoré n min » apparaît dans la fenêtre de configuration, un clic dessus annule. En combat, le jeu interdit d'ajouter, retirer ou changer ces icônes : seuls leurs textes sont mis à jour (« OK » quand le buff est remis) et elles sont rangées à la fin du combat. Rien quand le personnage est mort, en taxi ou en véhicule. En combat, le jeu peut interdire la lecture des auras : l'affichage garde alors l'état d'avant le combat. Position : **mode déplacement**.
+
+- **Buffs traqués par défaut** (seulement des buffs qu'on lance soi-même, pas de buff passif qui se déclenche tout seul) : Marque du fauve (druide), Intelligence des Arcanes et armure (givre, glace, mage ; mage), Endurance et Feu intérieur (prêtre), Peau / Armure démoniaque (démoniste), une bénédiction et une aura (paladin), un aspect et Aura de précision (chasseur), Bouclier de foudre / d'eau (chaman). Pour un buff à plusieurs sorts (rangs, version de groupe comme Don du fauve, armures exclusives), un seul suffit.
+- Un buff n'est surveillé que si le personnage **connaît** l'un de ses sorts (la liste est commune à tous les personnages). Un buff est reconnu par l'ID ou le **nom** du sort (tous les rangs comptent).
+- **Fenêtre de configuration** (bouton « Configurer les buffs traqués » ou `/ef buffs`) : liste des buffs traqués, **triée par classe puis par ordre alphabétique** (case = surveillé ou non, croix = supprimer, classe et « connu » / « non connu » pour ce personnage) ; case **« Ma classe uniquement »** (cochée par défaut) : seuls les buffs de la classe du personnage connecté sont listés (un buff ajouté prend la classe du personnage qui l'ajoute), et la recherche ne propose que les sorts de sa classe (sorts de son grimoire, appris ou non, et sorts dont l'icône est celle d'un sort de la classe ; un sort lié par Maj + clic ou un n° de sort tapé est toujours proposé) ; **ajout** par recherche (nom ou n° de sort : sorts du grimoire d'abord, puis tous les sorts du jeu, analysés en arrière-plan) ou par **Maj + clic sur un sort du grimoire** (ou en glissant le sort sur la zone de recherche) pendant que la fenêtre est ouverte : le sort apparaît en tête des résultats, bouton « Ajouter ». « Rétablir les buffs par défaut » remet ceux qui ont été supprimés (tes ajouts sont gardés).
+
+Désactivable dans les options (onglet Sorts et compétences, « Traquer les buffs de classe », coché par défaut). Pas de buff de guerrier (Cri de guerre ne dure que 2 minutes en combat) ni de voleur (poisons = enchantements d'arme, pas des buffs).
+
 ### Options
 
 Accessibles dans **Options → AddOns → Elrhac Forever** :
@@ -196,6 +206,7 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 - **Interface** : activation de la barre d'expérience (et bouton vers ses réglages).
 - **Barre d'XP** : tous les réglages de la barre d'expérience (activation, affichage, effets, taille, apparence et couleurs, textes sur et autour de la barre, mode déplacement, nouvelle session).
 - **Onglet principal** : boutons vers chaque onglet, bouton **Mode déplacement**, case « Activer aussi avec le mode édition du jeu ».
+- **Sorts et compétences** : « Traquer les buffs de classe », bouton « Configurer les buffs traqués » (fenêtre de la liste), bouton **Mode déplacement**, durée de l'oubli d'un buff (clic droit sur son icône, en minutes).
 - **Métiers** : activation du coût/gain, déduction des sacs, réouverture de la dernière recette, fenêtre redimensionnable (et retour à la taille d'origine), barres de progression des métiers, chance de progresser (liste, barre des seuils, entraîneur), Compréhension des mages (infobulle des parchemins), dépeçage (infobulle des PNJ), herbes et minerais (au-dessus de l'objet, infobulle), « seulement si j'ai le métier », liste des prix manuels et des sources forcées, remise à zéro des prix appris et des composants ignorés, bouton de diagnostic.
 
 ## Commandes
@@ -208,6 +219,8 @@ Accessibles dans **Options → AddOns → Elrhac Forever** :
 | `/ef debug courrier` | Affiche (fenêtre de texte copiable) le royaume, la faction et le nom retenus pour la liste des rerolls, et tous les personnages enregistrés |
 | `/ef metiers` | Ouvre les options sur l'onglet Métiers |
 | `/ef deplacer` (ou `/ef move`) | Active / termine le mode déplacement |
+| `/ef buffs` | Ouvre la fenêtre de configuration des buffs traqués |
+| `/ef debug buffs` | Diagnostic des buffs traqués (fenêtre copiable) : état de chaque buff (connu, présent, temps restant), grimoire, auras du joueur |
 | `/ef debug icones` | Diagnostic de la recherche d'icônes des macros (fenêtre copiable) : données chargées, analyse des sorts, structure de la fenêtre, premières icônes et leurs mots-clés |
 | `/ef debug progression` | Diagnostic de la chance de progresser (fenêtre copiable) : compétence, seuils et chance de la recette affichée, état de la barre, recettes apprises du métier ouvert sans seuils |
 | `/ef debug comprehension` | Diagnostic de la Compréhension des mages (fenêtre copiable) : compétence lue et sa source, seuils et chance par palier de parchemin, dernière infobulle traitée, niveaux mémorisés, fonctions « skill » du jeu et textes affichés contenant « Compréhension » |
@@ -248,7 +261,8 @@ ElrhacForever/
 │   ├── Global.lua        onglet "Global"
 │   ├── Interface.lua     onglet "Interface"
 │   ├── BarreXP.lua       onglet "Barre d'XP"
-│   └── Metiers.lua       onglet "Métiers"
+│   ├── Metiers.lua       onglet "Métiers"
+│   └── Sorts.lua         onglet "Sorts et compétences"
 ├── Interface/
 │   └── BarreXP.lua       barre d'expérience
 ├── Global/
@@ -260,6 +274,9 @@ ElrhacForever/
 │   ├── IconesData.lua    noms de fichiers et couleurs des icônes (généré)
 │   ├── IconesDico.lua    dictionnaire français -> anglais de la recherche d'icônes
 │   └── Icones.lua        recherche d'icônes des macros
+├── Sorts/
+│   ├── Buffs.lua         buffs traqués : surveillance et icônes
+│   └── BuffsConfig.lua   fenêtre de configuration des buffs traqués
 ├── Outils/
 │   ├── generer_icones.py génère Global/IconesData.lua (hors jeu)
 │   ├── generer_seuils.py génère Metiers/SeuilsData.lua (hors jeu)
