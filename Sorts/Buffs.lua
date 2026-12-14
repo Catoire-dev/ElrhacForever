@@ -161,16 +161,17 @@ end
 
 function B:BookCount() return bookCount end
 
--- Sort de la classe du perso connecté : dans son grimoire (appris ou non), ou
--- icône attribuée à sa classe par les données de la recherche d'icônes
+-- Classes d'un sort, " MAGE PRIEST " ("" = sort sans classe, ex. « Bien
+-- nourri ») : grimoire du perso connecté (appris ou non) = sa classe, sinon
+-- classes de l'icône d'après les données de la recherche d'icônes
 -- (EF.IconesData, tables du jeu ; approximatif : une icône peut servir à
 -- plusieurs classes)
-function B.IsMyClassSpell(id)
-    local name = B.SpellName(id)
-    if name and bookAny[name] then return true end
+function B.SpellClasses(id)
     local _, myClass = UnitClass("player")
+    local name = B.SpellName(id)
+    if name and myClass and bookAny[name] then return " " .. myClass .. " " end
     local data = EF.IconesData
-    if not (data and myClass) then return false end
+    if not data then return "" end
     local icons = {}
     if C_Spell and C_Spell.GetSpellInfo then
         local info = C_Spell.GetSpellInfo(id)
@@ -178,12 +179,33 @@ function B.IsMyClassSpell(id)
     else
         icons[1] = B.SpellIcon(id)
     end
+    local out = ""
     for _, icon in pairs(icons) do
         local d = data[tonumber(icon) or -1]
         local classes = d and d:match("^[^|]*|[^|]*|(.*)$")
-        if classes and (" " .. classes .. " "):find(" " .. myClass .. " ", 1, true) then return true end
+        if classes and classes ~= "" then out = out .. " " .. classes end
     end
-    return false
+    return out == "" and "" or (out .. " ")
+end
+
+function B.IsMyClassSpell(id)
+    local _, myClass = UnitClass("player")
+    return myClass ~= nil and B.SpellClasses(id):find(" " .. myClass .. " ", 1, true) ~= nil
+end
+
+-- Classe à retenir pour un sort : celle du perso si elle en fait partie, sinon
+-- la première trouvée, nil = sans classe (buff global)
+function B.SpellClass(id)
+    local _, myClass = UnitClass("player")
+    local classes = B.SpellClasses(id)
+    if myClass and classes:find(" " .. myClass .. " ", 1, true) then return myClass end
+    return classes:match("[%u_]+")
+end
+
+-- Buff global (sans classe, ex. « Bien nourri ») : surveillé sur tous les
+-- persos, sans avoir à connaître le sort
+function B.IsGlobal(entry)
+    return entry.classe == nil and entry.cle == nil
 end
 
 local function Book()
@@ -191,8 +213,21 @@ local function Book()
     return book
 end
 
--- Sort connu du perso pour cette entrée (spellID à afficher), sinon nil
+-- Sort que le perso peut lancer (dans son grimoire)
+function B:CanCast(id)
+    local name = B.SpellName(id)
+    return name ~= nil and Book()[name] ~= nil
+end
+
+-- Sort connu du perso pour cette entrée (spellID à afficher), sinon nil ;
+-- buff global : toujours surveillé (1er sort de l'entrée)
 function B:KnownSpell(entry)
+    local id = self:KnownClassSpell(entry)
+    if id then return id end
+    if B.IsGlobal(entry) then return entry.sorts and entry.sorts[1] end
+end
+
+function B:KnownClassSpell(entry)
     local bk = Book()
     for _, id in ipairs(entry.sorts or {}) do
         local name = B.SpellName(id)
@@ -243,9 +278,8 @@ function B:Add(spellID)
     local name = B.SpellName(spellID)
     if not name then return false, "sort inconnu" end
     if self:FindByName(name) then return false, "« " .. name .. " » est déjà traqué" end
-    -- Classe = celle du perso qui l'ajoute (filtre « ma classe uniquement »)
-    local _, classFile = UnitClass("player")
-    table.insert(self:List(), { sorts = { spellID }, actif = true, classe = classFile })
+    -- Classe du sort (perso connecté en priorité) ; aucune = buff global
+    table.insert(self:List(), { sorts = { spellID }, actif = true, classe = B.SpellClass(spellID) })
     self:Changed()
     return true
 end
@@ -452,7 +486,9 @@ local function IconOnEnter(self)
         GameTooltip:AddLine(B.SpellName(self.spellID) or "?")
     end
     GameTooltip:AddLine(self.missing and "|cffff4040Buff absent|r" or "|cffffd100Expire bientôt|r")
-    GameTooltip:AddLine("Clic gauche : lancer le sort", 0.6, 0.8, 1)
+    if self.castable then
+        GameTooltip:AddLine("Clic gauche : lancer le sort", 0.6, 0.8, 1)
+    end
     GameTooltip:AddLine("Clic droit : ignorer ce buff pendant " .. B.FormatMinutes(B.IgnoreMinutes())
         .. " (ou jusqu'à ce que tu le lances)", 0.6, 0.8, 1)
     GameTooltip:Show()
@@ -519,7 +555,9 @@ local function Collect()
     if B.samples or moving then
         for _, e in ipairs(B:List()) do
             local id = B:KnownSpell(e)
-            if id then table.insert(out, { id = id, entry = e, missing = #out % 2 == 0, rem = 42 }) end
+            if id then
+                table.insert(out, { id = id, entry = e, missing = #out % 2 == 0, rem = 42, castable = B:CanCast(id) })
+            end
         end
         if #out == 0 then  -- perso sans buff traqué : exemples génériques
             out = { { id = 1126, missing = true }, { id = 1459, rem = 42 } }
@@ -540,7 +578,8 @@ local function Collect()
                 ignored, unignored = nil, true
             end
             if known and not ignored and (not present or (rem and rem <= B.THRESHOLD)) then
-                table.insert(out, { id = known, entry = e, missing = not present, rem = rem })
+                table.insert(out, { id = known, entry = e, missing = not present, rem = rem,
+                                    castable = B:CanCast(known) })
             end
         end
     end
@@ -613,7 +652,9 @@ function B:Update()
 
     for i, data in ipairs(list) do
         local b = GetIcon(i)
-        b.spellID, b.missing, b.entry = data.id, data.missing, data.entry
+        b.spellID, b.missing, b.entry, b.castable = data.id, data.missing, data.entry, data.castable
+        -- Buff qu'on ne lance pas soi-même (global : nourriture…) : clic gauche sans effet
+        b:SetAttribute("type1", data.castable and "spell" or nil)
         b:SetAttribute("spell1", data.id)
         b.icon:SetTexture(B.SpellIcon(data.id) or 134400)
         b:ClearAllPoints()

@@ -176,10 +176,10 @@ local function SortedView()
     local _, myClass = UnitClass("player")
     local onlyMine = B.Settings().maClasse ~= false
     for i, e in ipairs(list) do
-        if not onlyMine or e.classe == myClass then
+        if not onlyMine or e.classe == myClass or B.IsGlobal(e) then
             table.insert(view, {
                 index = i, entry = e,
-                cls = B.Normalize(ClassName(e.classe) or "­"),
+                cls = B.Normalize(ClassName(e.classe) or "\255"),   -- sans classe : à la fin
                 name = B.Normalize((B:EntryName(e))),
             })
         end
@@ -207,14 +207,16 @@ function C:RefreshTracked()
         row.name:SetText(main .. (alt and ("  |cff999999" .. alt .. "|r") or ""))
         row.name:SetTextColor(known and 1 or 0.6, known and 1 or 0.6, known and 1 or 0.6)
         row.check:SetChecked(e.actif ~= false)
-        local cls = ClassLabel(e.classe)
+        local global = B.IsGlobal(e)
+        local cls = global and "|cffaaaaaaGlobal|r" or ClassLabel(e.classe)
         local ignored = B:IgnoredFor(e)
         if ignored then
             row.status:SetText((cls and (cls .. " · ") or "")
                 .. string.format("|cffff9900ignoré %d min|r", math.ceil(ignored / 60)))
             if known and e.actif ~= false then active = active + 1 end
         elseif known then
-            row.status:SetText((cls and (cls .. " · ") or "") .. "|cff40ff40connu|r")
+            row.status:SetText((cls and (cls .. " · ") or "")
+                .. (global and "|cff40ff40surveillé|r" or "|cff40ff40connu|r"))
             if e.actif ~= false then active = active + 1 end
         else
             row.status:SetText((cls and (cls .. " · ") or "") .. "|cff808080non connu|r")
@@ -240,6 +242,8 @@ end
 local search = { query = "", results = {}, seen = {}, pinned = nil,
                  nextID = 1, lastFound = 0, running = false }
 C.search = search
+
+local SortResults  -- défini plus bas (utilisé par C:RenderResults)
 
 local function ResultRow(i)
     local scroll = f.results
@@ -275,6 +279,7 @@ end
 
 function C:RenderResults()
     if not f then return end
+    SortResults()
     local res = search.results
     for i, r in ipairs(res) do
         local row = ResultRow(i)
@@ -283,7 +288,9 @@ function C:RenderResults()
         row.hover.extra = "Sort n° " .. r.id
         row.icon:SetTexture(B.SpellIcon(r.id) or 134400)
         row.name:SetText(r.name)
-        local info = r.pinned and "|cff40ff40sort lié|r" or (r.inBook and "dans le grimoire" or ("sort n° " .. r.id))
+        local info = (r.cls and ClassLabel(r.cls) or "|cffaaaaaaGlobal|r")
+            .. (r.inBook and " · grimoire" or "")
+        if r.pinned then info = "|cff40ff40sort lié|r · " .. info end
         row.info:SetText(info)
         local tracked = B:FindByName(r.name) ~= nil
         row.add:SetEnabled(not tracked)
@@ -313,8 +320,33 @@ local function AddResult(id, inBook, pinned)
     if not name or name == "" or search.seen[name] then return false end
     if #search.results >= MAX_RESULTS then return false end
     search.seen[name] = true
-    table.insert(search.results, { id = id, name = name, inBook = inBook, pinned = pinned })
+    table.insert(search.results, {
+        id = id, name = name, inBook = inBook, pinned = pinned,
+        cls = B.SpellClass(id),   -- nil = sans classe (buff global)
+    })
     return true
+end
+
+-- Tri des résultats : sort lié, puis ma classe, autres classes (par nom),
+-- sans classe ; dans chaque classe par ordre alphabétique
+function SortResults()   -- affecte le local déclaré plus haut
+    local _, myClass = UnitClass("player")
+    local function Key(r)
+        if r.pinned then return 0, "" end
+        if not r.cls then return 3, "" end
+        if r.cls == myClass then return 1, "" end
+        return 2, B.Normalize(ClassName(r.cls) or r.cls)
+    end
+    for _, r in ipairs(search.results) do
+        r.group, r.clsKey = Key(r)
+        r.nameKey = r.nameKey or B.Normalize(r.name)
+    end
+    table.sort(search.results, function(a, b)
+        if a.group ~= b.group then return a.group < b.group end
+        if a.clsKey ~= b.clsKey then return a.clsKey < b.clsKey end
+        if a.nameKey ~= b.nameKey then return a.nameKey < b.nameKey end
+        return a.id < b.id
+    end)
 end
 
 local scanFrame = CreateFrame("Frame")
@@ -328,7 +360,7 @@ scanFrame:SetScript("OnUpdate", function(self)
             if name then
                 search.lastFound = id
                 if not search.seen[name] and B.Normalize(name):find(q, 1, true)
-                    and (not search.onlyMine or B.IsMyClassSpell(id)) then
+                    and (not search.onlyMine or B.IsMyClassSpell(id) or B.SpellClasses(id) == "") then
                     if AddResult(id) then added = true end
                 end
             end
@@ -461,11 +493,11 @@ local function CreateWindow()
     mine:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine("Ma classe uniquement")
-        GameTooltip:AddLine("Liste : seulement les buffs de la classe du personnage connecté "
-            .. "(un buff ajouté prend la classe du personnage qui l'ajoute).", 1, 1, 1, true)
+        GameTooltip:AddLine("Liste : seulement les buffs de la classe du personnage connecté, "
+            .. "plus les buffs globaux (sans classe, ex. « Bien nourri »).", 1, 1, 1, true)
         GameTooltip:AddLine("Recherche : seulement les sorts de sa classe (grimoire, appris ou non, "
-            .. "et sorts dont l'icône est celle d'un sort de la classe). Un sort lié par Maj + clic "
-            .. "ou un n° de sort tapé est toujours proposé.", 1, 1, 1, true)
+            .. "et sorts dont l'icône est celle d'un sort de la classe) et les sorts sans classe. "
+            .. "Un sort lié par Maj + clic ou un n° de sort tapé est toujours proposé.", 1, 1, 1, true)
         GameTooltip:Show()
     end)
     mine:SetScript("OnLeave", function() GameTooltip:Hide() end)
