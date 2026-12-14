@@ -41,6 +41,7 @@ EF.defaults = {
         },
     },
     interface = {
+        menuJeu = true,             -- bouton « Elrhac Forever » à la place de « Boutique » (menu Échap)
         barreXP = {
             enabled = true,         -- notre barre d'XP (remplace celle de Blizzard)
             garderBlizzard = false, -- laisser aussi la barre d'XP de Blizzard

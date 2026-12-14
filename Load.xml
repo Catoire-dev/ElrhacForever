@@ -31,6 +31,7 @@
 
     <!-- Interface -->
     <Script file="Interface\BarreXP.lua"/>
+    <Script file="Interface\MenuJeu.lua"/>
 
     <!-- Métiers (Prix.lua avant CoutCraft.lua) -->
     <Script file="Metiers\Prix.lua"/>

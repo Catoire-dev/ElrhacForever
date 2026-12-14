@@ -21,6 +21,7 @@
     "Lua.diagnostics.globals": [
         "ElrhacForeverDB",
         "ElrhacForever",
+        "ElrhacForeverMenuFont",
         "SLASH_ELRHACFOREVER1",
         "SLASH_ELRHACFOREVER2",
         "SLASH_ELRHACFOREVERDEBUG1",
@@ -97,7 +98,10 @@
         "ChatEdit_InsertLink",
         "ChatFrameUtil",
         "BOOKTYPE_SPELL",
-        "RAID_CLASS_COLORS"
+        "RAID_CLASS_COLORS",
+        "GameMenuFrame",
+        "BLIZZARD_STORE",
+        "SOUNDKIT"
     ],
     // Ne pas analyser les fichiers de config de l'éditeur
     "Lua.workspace.ignoreDir": [

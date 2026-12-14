@@ -62,6 +62,10 @@ En bas du panneau, **l'icône choisie** et ses mots-clés connus (fichier, coule
 
 Les noms de fichiers, les couleurs et les classes viennent de `Global/IconesData.lua`, généré hors du jeu par `Outils/generer_icones.py` (voir Développement). Le dictionnaire français → anglais est dans `Global/IconesDico.lua` (entrées à compléter librement).
 
+### Bouton du menu du jeu
+
+Dans le menu du jeu (Échap), le bouton **« Boutique »** est remplacé par un bouton **« Elrhac Forever »** (texte jaune doré, contour noir) qui ouvre les options de l'addon. Désactivable dans l'onglet **Interface** (le bouton « Boutique » revient à la prochaine ouverture du menu).
+
 ### Barre d'expérience (Barre d'XP)
 
 Reprise de la barre d'XP de **NaowhForever**, à la place de celle de Blizzard (qui est rendue invisible sans décaler les barres d'action ; option pour la garder) :
@@ -203,7 +207,7 @@ Désactivable dans les options (onglet Sorts et compétences, « Traquer les buf
 Accessibles dans **Options → AddOns → Elrhac Forever** :
 
 - **Global** : vente automatique de la camelote, réparation automatique, raccourci de marquage des objets à vendre (même fonctionnement que les raccourcis des options d'addons comme GatherMate2 : cliquer sur le bouton, puis appuyer sur la touche voulue, avec Alt/Ctrl/Maj si besoin ; Alt/Ctrl/Maj + clic gauche ou droit est aussi accepté ; Échap efface le raccourci, cliquer à nouveau annule), nombre d'objets marqués et bouton « Tout démarquer ». Le raccourci ne remplace pas l'action normale de la touche : un avertissement s'affiche si elle en a déjà une (y compris Alt + clic gauche avec Bagnon, qui fait clignoter les objets identiques si son option « Activer Résultat Éclair » est cochée). Section **Dialogue des PNJ** : choix unique automatique, quêtes accomplies rendues en priorité. Section **Butin** : butin rapide, affichage des objets ramassés (argent, camelote, mode déplacement). Section **Courrier** : bouton « Rerolls » de la boîte aux lettres. Section **Macros** : panneau de recherche dans le choix d'icône.
-- **Interface** : activation de la barre d'expérience (et bouton vers ses réglages).
+- **Interface** : activation de la barre d'expérience (et bouton vers ses réglages) ; bouton « Elrhac Forever » dans le menu du jeu.
 - **Barre d'XP** : tous les réglages de la barre d'expérience (activation, affichage, effets, taille, apparence et couleurs, textes sur et autour de la barre, mode déplacement, nouvelle session).
 - **Onglet principal** : boutons vers chaque onglet, bouton **Mode déplacement**, case « Activer aussi avec le mode édition du jeu ».
 - **Sorts et compétences** : « Traquer les buffs de classe », bouton « Configurer les buffs traqués » (fenêtre de la liste), bouton **Mode déplacement**, durée de l'oubli d'un buff (clic droit sur son icône, en minutes).
@@ -264,7 +268,8 @@ ElrhacForever/
 │   ├── Metiers.lua       onglet "Métiers"
 │   └── Sorts.lua         onglet "Sorts et compétences"
 ├── Interface/
-│   └── BarreXP.lua       barre d'expérience
+│   ├── BarreXP.lua       barre d'expérience
+│   └── MenuJeu.lua       bouton des options dans le menu du jeu (Échap)
 ├── Global/
 │   ├── Marchand.lua      vente de la camelote et réparation chez les marchands
 │   ├── Dialogue.lua      choix automatique dans le dialogue des PNJ

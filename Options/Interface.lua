@@ -1,7 +1,8 @@
 -- ElrhacForever - Options : onglet "Interface"
 -- Les réglages sont stockés dans EF.db.interface
--- Pour l'instant : activation de la barre d'XP (case en doublon avec celle de
--- l'onglet "Barre d'XP", Options/BarreXP.lua, qui contient tous ses réglages).
+-- Activation de la barre d'XP (case en doublon avec celle de l'onglet
+-- "Barre d'XP", Options/BarreXP.lua, qui contient tous ses réglages) et bouton
+-- du menu du jeu (Interface/MenuJeu.lua).
 
 local ADDON_NAME, EF = ...
 
@@ -33,8 +34,28 @@ EF:RegisterOptionsPage("interface", "Interface", function(frame)
     settingsBtn:SetText("Réglages de la barre")
     settingsBtn:SetScript("OnClick", function() EF:OpenOptions("barreXP") end)
 
+    local menu = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
+    menu:SetSize(24, 24)
+    menu:SetPoint("TOPLEFT", xpBar, "BOTTOMLEFT", 0, -8)
+    menu.label = menu:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    menu.label:SetPoint("LEFT", menu, "RIGHT", 2, 0)
+    menu.label:SetText("Bouton « Elrhac Forever » dans le menu du jeu")
+    menu:SetScript("OnClick", function(self)
+        EF.db.interface.menuJeu = self:GetChecked() and true or false
+        EF.MenuJeu:Apply()
+    end)
+    menu:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Bouton dans le menu du jeu")
+        GameTooltip:AddLine("Remplace le bouton « Boutique » du menu du jeu (Échap) par un raccourci "
+            .. "vers les options de l'addon. Pris en compte à la prochaine ouverture du menu.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    menu:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
     local function Refresh()
         xpBar:SetChecked(s.enabled)
+        menu:SetChecked(EF.db.interface.menuJeu ~= false)
     end
     frame:HookScript("OnShow", Refresh)
     Refresh()
