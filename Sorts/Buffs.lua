@@ -315,15 +315,23 @@ end
 local auras = {}        -- [nom] et [spellID] = expirationTime (0 = sans fin)
 local auraCount, auraSecret = 0, false
 
+-- Auras illisibles (combat, champ de bataille…) : on se fie aux sorts lancés.
+-- casts[entrée] = fin supposée du buff (GetTime ; math.huge = durée inconnue),
+-- vidé dès que les auras redeviennent lisibles. Durée d'un buff apprise quand
+-- les auras sont lisibles : sorts.buffs.durees[nom du buff] = secondes (0 = sans fin).
+local casts = setmetatable({}, { __mode = "k" })
+B.lastCast = nil        -- diagnostic : dernier sort lancé vu
+
 local function IsSecret(v) return issecretvalue and issecretvalue(v) end
 
 local function ScanAuras()
-    local found, n, secret = {}, 0, false
-    local function Add(name, id, exp)
+    local found, n, secret, durs = {}, 0, false, {}
+    local function Add(name, id, exp, dur)
         if IsSecret(name) or IsSecret(id) or IsSecret(exp) then secret = true return end
         exp = tonumber(exp) or 0
         if name then found[name] = exp end
         if id then found[id] = exp end
+        if name and not IsSecret(dur) and tonumber(dur) then durs[name] = tonumber(dur) end
         n = n + 1
     end
     if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
@@ -333,19 +341,53 @@ local function ScanAuras()
             local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
             if not ok then secret = true break end
             if not a then break end
-            Add(a.name, a.spellId, a.expirationTime)
+            Add(a.name, a.spellId, a.expirationTime, a.duration)
         end
     elseif _G.UnitBuff then  -- ancienne API (repli)
         for i = 1, 255 do
-            local name, _, _, _, _, exp, _, _, _, id = _G.UnitBuff("player", i)
+            local name, _, _, _, dur, exp, _, _, _, id = _G.UnitBuff("player", i)
             if not name then break end
-            Add(name, id, exp)
+            Add(name, id, exp, dur)
         end
     end
     auraSecret = secret
-    -- Valeurs secrètes (combat) : on garde l'état précédent plutôt que d'afficher faux
+    -- Valeurs secrètes (combat, champ de bataille) : on garde l'état précédent
+    -- (complété par les sorts lancés, voir B:State) plutôt que d'afficher faux
     if secret then return end
     auras, auraCount = found, n
+    wipe(casts)
+    if EF.db then
+        local s = B.Settings()
+        s.durees = s.durees or {}
+        for name, d in pairs(durs) do s.durees[name] = d end
+    end
+end
+
+-- Durée connue d'une entrée (secondes, 0 = sans fin), d'après les auras vues
+local function KnownDuration(entry)
+    local d = EF.db and B.Settings().durees
+    if not d then return nil end
+    for _, id in ipairs(entry.sorts or {}) do
+        local name = B.SpellName(id)
+        if name and d[name] then return d[name] end
+    end
+end
+
+-- Sort lancé par le joueur : si les auras sont illisibles, le buff de l'entrée
+-- est supposé présent jusqu'à la fin de sa durée connue
+function B:NoteCast(spellID)
+    local name = B.SpellName(spellID)
+    B.lastCast = { id = spellID, name = name, time = GetTime(), secret = auraSecret }
+    for _, e in ipairs(self:List()) do
+        for _, id in ipairs(e.sorts or {}) do
+            if id == spellID or (name and B.SpellName(id) == name) then
+                local dur = KnownDuration(e)
+                casts[e] = (dur and dur > 0) and (GetTime() + dur) or math.huge
+                break
+            end
+        end
+    end
+    self:RequestUpdate()
 end
 
 -- État d'une entrée : spellID connu (nil = non traquée sur ce perso),
@@ -366,7 +408,14 @@ function B:State(entry)
             if not best or rem > best then best = rem end
         end
     end
-    if best then return known, true, best end
+    -- Auras illisibles : buff lancé depuis le dernier relevé = présent
+    local cast = auraSecret and casts[entry]
+    if cast then
+        if cast == math.huge then return known, true, nil end
+        local rem = cast - GetTime()
+        if rem > 0 and (not best or rem > best) then best = rem end
+    end
+    if best and best > 0 then return known, true, best end
     return known, false
 end
 
@@ -455,7 +504,11 @@ end
 
 -- Sort lancé : annule l'oubli des entrées qui le contiennent (même nom)
 function B:OnSpellCast(spellID)
-    if type(spellID) ~= "number" or (issecretvalue and issecretvalue(spellID)) then return end
+    if type(spellID) ~= "number" or (issecretvalue and issecretvalue(spellID)) then
+        B.lastCast = { secretID = true, time = GetTime(), secret = auraSecret }
+        return
+    end
+    self:NoteCast(spellID)
     local name = B.SpellName(spellID)
     local t, changed = Ignores(), false
     for _, e in ipairs(self:List()) do
@@ -761,7 +814,17 @@ function B:Debug()
         display and (display:IsShown() and "visible" or "caché") or "-", Hidden() and "oui" or "non")
     Book()
     L("Grimoire : %d sorts ; auras du joueur : %d%s", bookCount, auraCount,
-        auraSecret and " (valeurs secrètes : état précédent gardé)" or "")
+        auraSecret and " (ILLISIBLES : état précédent gardé + sorts lancés)" or "")
+    local _, instanceType = IsInInstance()
+    L("Instance : %s ; en combat : %s", tostring(instanceType), InCombatLockdown() and "oui" or "non")
+    local lc = B.lastCast
+    if lc then
+        L("Dernier sort lancé vu : %s, il y a %d s (auras alors %s)",
+            lc.secretID and "n° secret (illisible)" or ((lc.name or "?") .. " (" .. tostring(lc.id) .. ")"),
+            GetTime() - lc.time, lc.secret and "illisibles" or "lisibles")
+    else
+        L("Dernier sort lancé vu : aucun")
+    end
     L("")
     for i, e in ipairs(B:List()) do
         local main, alt = B:EntryName(e, 20)

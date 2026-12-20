@@ -122,6 +122,7 @@ EF.defaults = {
             enabled = true,   -- icône quand un buff de classe traqué manque ou expire bientôt
             maClasse = true,  -- fenêtre de configuration : seulement les buffs de ma classe
             dureeIgnore = 60, -- minutes d'oubli d'un buff (clic droit sur son icône)
+            durees = {},      -- [nom du buff] = durée en s (0 = sans fin), apprise quand les auras sont lisibles
             ignores = {},     -- ["Perso-Royaume"] = { [cle ou 1er spellID] = time() de fin } (clic droit)
             -- liste = { { sorts = {spellID…}, actif, cle?, classe? } } : créée par
             -- EF.Buffs:List() depuis EF.Buffs.DEFAULTS (pas ici : ApplyDefaults
